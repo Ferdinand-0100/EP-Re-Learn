@@ -1,3 +1,36 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-baloo: "Baloo 2", cursive;
+
+  /* Brand palette */
+  --color-cream: #fdf6dc;
+  --color-cream-dark: #f5e9b8;
+  --color-sage: #5c7a5c;
+  --color-sage-light: #6e8f6e;
+  --color-tan: #e8c98a;
+  --color-tan-light: #f0dba8;
+  --color-tan-dark: #c9a55a;
+  --color-brown: #8b4513;
+  --color-brown-light: #a0522d;
+  --color-peach: #e8a96a;
+  --color-peach-light: #f0c090;
+  --color-sand: #d4b483;
+
+  /* Decorative dot colors */
+  --color-dot-orange: #f0a060;
+  --color-dot-yellow: #f0d060;
+  --color-dot-pink: #f0a0a0;
+  --color-dot-green: #90c090;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-baloo);
+  background-color: #e8e0d0;
+  color: var(--color-brown);
+}
