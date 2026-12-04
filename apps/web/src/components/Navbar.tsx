@@ -15,7 +15,7 @@ export default function Navbar({ activePage, loggedIn = false }: NavbarProps) {
     }`;
 
   return (
-    <nav className="mx-4 mt-3 flex items-center justify-between rounded-2xl bg-[#5c7a5c] px-6 py-3 shadow-md">
+    <nav className="sticky top-0 z-50 mx-4 mt-3 flex items-center justify-between rounded-2xl bg-[#5c7a5c] px-6 py-3 shadow-md">
       {/* Logo */}
       <Link href="/" className="font-baloo text-lg font-bold text-white tracking-wide">
         Re:Learn
