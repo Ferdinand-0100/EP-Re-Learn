@@ -12,5 +12,8 @@
   "engines": {
     "node": ">=22",
     "pnpm": ">=11"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "sharp", "@img/sharp-win32-x64", "@next/swc-win32-x64-msvc"]
   }
 }
