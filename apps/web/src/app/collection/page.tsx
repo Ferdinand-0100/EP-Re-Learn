@@ -14,7 +14,7 @@ export default function CollectionPage() {
   return (
     <div className="relative min-h-screen">
       <PageDecorations />
-      <Navbar activePage="collection" loggedIn />
+      <Navbar activePage="collection" />
 
       <div className="mx-auto mt-6 flex max-w-5xl gap-0 px-4">
         {/* Sidebar */}

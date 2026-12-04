@@ -2,8 +2,15 @@ import Image from 'next/image';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import { PageDecorations, StarIcon } from '@/components/Decorations';
+import { login } from './actions';
 
-export default function LoginPage() {
+interface Props {
+  searchParams: Promise<{ error?: string }>;
+}
+
+export default async function LoginPage({ searchParams }: Props) {
+  const params = await searchParams;
+
   return (
     <div className="relative min-h-screen">
       <PageDecorations />
@@ -30,21 +37,31 @@ export default function LoginPage() {
             Let&apos;s Get Started
           </h1>
 
+          {params.error && (
+            <p className="mb-4 rounded-2xl bg-red-100 px-4 py-2 text-center text-sm text-red-700">
+              {params.error}
+            </p>
+          )}
+
           <form className="flex flex-col gap-4">
             <input
+              name="email"
               type="email"
               placeholder="E-mail"
+              required
               className="rounded-full border border-[#e8c98a] bg-[#fdf6dc] px-6 py-3 text-[#8b4513] placeholder-[#c9a55a] outline-none focus:border-[#e8a96a] focus:ring-2 focus:ring-[#e8a96a]/30"
             />
             <input
+              name="password"
               type="password"
               placeholder="Password"
+              required
               className="rounded-full border border-[#e8c98a] bg-[#fdf6dc] px-6 py-3 text-[#8b4513] placeholder-[#c9a55a] outline-none focus:border-[#e8a96a] focus:ring-2 focus:ring-[#e8a96a]/30"
             />
 
             <div className="mt-2 flex flex-col items-center gap-2">
               <button
-                type="submit"
+                formAction={login}
                 className="rounded-full bg-[#e8a96a] px-14 py-3 font-semibold text-white shadow-sm transition hover:bg-[#d4954a]"
               >
                 Log In
