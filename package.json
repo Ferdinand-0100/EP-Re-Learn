@@ -2,7 +2,7 @@
   "name": "relearn",
   "version": "0.0.1",
   "private": true,
-  "packageManager": "pnpm@11.9.0",
+  "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
@@ -11,6 +11,6 @@
   },
   "engines": {
     "node": ">=22",
-    "pnpm": ">=11"
+    "pnpm": ">=10"
   }
 }
