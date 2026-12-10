@@ -2,5 +2,7 @@ packages:
   - 'apps/*'
   - 'packages/*'
 allowBuilds:
-  esbuild: set this to true or false
+  esbuild: true
 ignoreScripts: false
+overrides:
+  '@vitejs/plugin-react': '^5.0.0'
