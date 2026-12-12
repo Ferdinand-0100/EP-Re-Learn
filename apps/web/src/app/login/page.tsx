@@ -1,80 +1,105 @@
-import Image from 'next/image';
-import Link from 'next/link';
-import Navbar from '@/components/Navbar';
-import { PageDecorations, StarIcon } from '@/components/Decorations';
-import { login } from './actions';
+import Image from "next/image";
+import Link from "next/link";
+import Navbar from "@/components/Navbar";
+import { login } from "./actions";
 
 interface Props {
   searchParams: Promise<{ error?: string }>;
+}
+
+const fieldClass =
+  "h-[8cqh] w-full rounded-full bg-[#FFE3BB] px-[2.7cqh] text-[length:3cqh] font-bold text-[#736049] placeholder-[#736049] shadow-[inset_0_3px_3px_rgba(0,0,0,0.2),0_3px_4px_rgba(0,0,0,0.15)] outline-none focus:ring-4 focus:ring-[#C17A3E]/40";
+
+const titleClass =
+  "text-center text-[length:8cqh] font-extrabold uppercase leading-[1.1] text-[#C17A3E] drop-shadow-md";
+
+function Star({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={`absolute fill-[#FFCC85] stroke-[#FFCC85] drop-shadow-md ${className}`}
+      strokeWidth="3"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3l2.6 6 6.4.6-4.8 4.3 1.4 6.4L12 17l-5.6 3.3 1.4-6.4L3 9.6 9.4 9z" />
+    </svg>
+  );
 }
 
 export default async function LoginPage({ searchParams }: Props) {
   const params = await searchParams;
 
   return (
-    <div className="relative min-h-screen">
-      <PageDecorations />
-      <Navbar activePage="login" />
+    <div className="relative h-screen overflow-hidden bg-[#F4F5F0]">
+      <div className="absolute inset-x-0 top-0 z-30">
+        <Navbar isLoggedIn={false} />
+      </div>
 
-      <main className="mx-auto mt-6 max-w-2xl px-4">
-        <div className="relative overflow-hidden rounded-3xl bg-[#fdf6dc] px-10 py-12 shadow-sm">
-          {/* Stars */}
-          <StarIcon className="absolute left-6 top-6 h-7 w-7 text-[#e8c98a]" />
-          <StarIcon className="absolute right-8 top-8 h-5 w-5 text-[#e8c98a]" />
+      <main className="relative h-screen w-full [container-type:size]">
+        <div className="absolute left-[-12cqh] top-[55cqh] size-[58cqh] rounded-full bg-[#E0E0C7]" />
+        <section className="absolute left-[4.17cqw] top-[14.08cqh] h-[80.46cqh] w-[91.6cqw] rounded-[4.8cqh] bg-[#FFFFDA] shadow-lg" />
+        <div className="absolute left-[18.8cqh] top-[90.6cqh] size-[25.4cqh] rounded-full bg-[#D6C1A9]" />
 
-          {/* Cat peeking from bottom-right */}
-          <div className="pointer-events-none absolute -bottom-4 right-4 w-36">
-            <Image
-              src="/Cat_2.png"
-              alt=""
-              width={144}
-              height={144}
-              className="object-contain drop-shadow-md"
-            />
-          </div>
+        <div className="absolute left-[13.5cqh] top-[72.7cqh] size-[3.2cqh] rounded-full bg-[#FFF07D] shadow-md" />
+        <div className="absolute left-[50.8cqw] top-[93.5cqh] size-[2.5cqh] rounded-full bg-[#BFE5BD] shadow-md" />
+        <div className="absolute left-[95cqw] top-[67.8cqh] size-[2.6cqh] rounded-full bg-[#FFD6B8] shadow-md" />
 
-          <h1 className="mb-8 text-center font-baloo text-4xl font-extrabold uppercase tracking-wide text-[#8b4513]">
-            Let&apos;s Get Started
-          </h1>
+        <Star className="left-[3.65cqw] top-[17cqh] size-[9cqh] -rotate-12" />
+        <Star className="left-[89.4cqw] top-[44.6cqh] size-[6.3cqh] rotate-12" />
+
+        <div className="absolute inset-x-0 top-[27.6cqh] flex flex-col items-center">
+          <h1 className={`mb-[7.3cqh] ${titleClass}`}>Let&apos;s Get Started</h1>
 
           {params.error && (
-            <p className="mb-4 rounded-2xl bg-red-100 px-4 py-2 text-center text-sm text-red-700">
+            <p className="-mt-[5cqh] mb-[1cqh] rounded-full bg-red-100 px-6 py-1 text-[length:1.8cqh] text-red-700">
               {params.error}
             </p>
           )}
 
-          <form className="flex flex-col gap-4">
-            <input
-              name="email"
-              type="email"
-              placeholder="E-mail"
-              required
-              className="rounded-full border border-[#e8c98a] bg-[#fdf6dc] px-6 py-3 text-[#8b4513] placeholder-[#c9a55a] outline-none focus:border-[#e8a96a] focus:ring-2 focus:ring-[#e8a96a]/30"
-            />
-            <input
-              name="password"
-              type="password"
-              placeholder="Password"
-              required
-              className="rounded-full border border-[#e8c98a] bg-[#fdf6dc] px-6 py-3 text-[#8b4513] placeholder-[#c9a55a] outline-none focus:border-[#e8a96a] focus:ring-2 focus:ring-[#e8a96a]/30"
-            />
-
-            <div className="mt-2 flex flex-col items-center gap-2">
-              <button
-                formAction={login}
-                className="rounded-full bg-[#e8a96a] px-14 py-3 font-semibold text-white shadow-sm transition hover:bg-[#d4954a]"
-              >
-                Log In
-              </button>
-              <p className="text-sm text-[#8b4513]">
-                Don&apos;t have an Account?{' '}
-                <Link href="/signup" className="font-semibold text-[#e8a96a] hover:underline">
-                  Sign Up
-                </Link>
-              </p>
+          <form className="flex w-[50.4cqw] flex-col items-center">
+            <div className="flex w-full flex-col gap-[4.7cqh]">
+              <input
+                name="email"
+                type="email"
+                placeholder="E-mail"
+                required
+                className={fieldClass}
+              />
+              <input
+                name="password"
+                type="password"
+                placeholder="Password"
+                required
+                className={fieldClass}
+              />
             </div>
+
+            <button
+              formAction={login}
+              className="mt-[5.4cqh] h-[8.2cqh] w-[43cqh] shrink-0 rounded-full border-[0.65cqh] border-[#C17A3E] bg-[#FFC773] text-[length:3.7cqh] font-bold text-[#C17A3E] shadow-md transition hover:scale-105"
+            >
+              Log In
+            </button>
+
+            <p className="mt-[1.8cqh] text-[length:2.2cqh] font-bold text-[#736049]">
+              Don&apos;t have an Account?{" "}
+              <Link href="/signup" className="text-[#C17A3E] hover:underline">
+                Sign Up
+              </Link>
+            </p>
           </form>
         </div>
+
+        <Image
+          src="/Cat_1.png"
+          alt=""
+          width={540}
+          height={509}
+          unoptimized
+          className="pointer-events-none absolute right-[-3.6cqh] top-[69.6cqh] z-10 h-auto w-[39.6cqh]"
+        />
+        <Star className="right-[33.1cqh] top-[90.5cqh] z-20 size-[6.2cqh] -rotate-12" />
       </main>
     </div>
   );
