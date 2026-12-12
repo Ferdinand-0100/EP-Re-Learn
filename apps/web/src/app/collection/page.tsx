@@ -1,62 +1,136 @@
-import Navbar from '@/components/Navbar';
-import { PageDecorations, StarIcon } from '@/components/Decorations';
+"use client";
 
-const PLACEHOLDER_PAGES = [
-  'https://ikanasin.co.id/article/1',
-  'https://ikanasin.co.id/article/2',
-  'https://ikanasin.co.id/article/3',
-  'https://ikanasin.co.id/article/4',
-  'https://ikanasin.co.id/article/5',
-  'https://ikanasin.co.id/article/6',
-];
+import { useState } from "react";
+import Navbar from "@/components/Navbar";
+
+const domainOf = (link: string) => new URL(link).hostname.replace(/^www\./, "");
+
+const inputClass =
+  "h-[7cqh] min-w-0 rounded-full border-[0.35cqh] border-[#E98F47] bg-white px-[2.7cqh] text-[length:2.4cqh] font-bold text-[#48403A] placeholder-[#C9A58A] shadow-md outline-none focus:ring-4 focus:ring-[#C4793C]/40";
 
 export default function CollectionPage() {
+  const [links, setLinks] = useState<string[]>([]);
+  const [domain, setDomain] = useState("Semua");
+  const [search, setSearch] = useState("");
+  const [newLink, setNewLink] = useState("");
+  const [message, setMessage] = useState("");
+
+  const domains = ["Semua", ...Array.from(new Set(links.map(domainOf)))];
+  const shown = links.filter(
+    (link) =>
+      (domain === "Semua" || domainOf(link) === domain) &&
+      link.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  function addLink() {
+    const text = newLink.trim();
+    try {
+      const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+      if (!url.hostname.includes(".")) throw new Error();
+      if (links.includes(url.href)) {
+        setMessage("Link itu udah ada.");
+        return;
+      }
+      setLinks([url.href, ...links]);
+      setNewLink("");
+      setSearch("");
+      setDomain("Semua");
+      setMessage("");
+    } catch {
+      setMessage("Link-nya belum valid.");
+    }
+  }
+
+  function removeLink(target: string) {
+    const rest = links.filter((link) => link !== target);
+    setLinks(rest);
+    if (!rest.some((link) => domainOf(link) === domain)) setDomain("Semua");
+  }
+
   return (
-    <div className="relative min-h-screen">
-      <PageDecorations />
-      <Navbar activePage="collection" />
+    <div className="relative h-screen overflow-hidden bg-[#F4F5F0]">
+      <div className="absolute inset-x-0 top-0 z-30">
+        <Navbar isLoggedIn={true} />
+      </div>
 
-      <div className="mx-auto mt-6 flex max-w-5xl gap-0 px-4">
-        {/* Sidebar */}
-        <aside className="w-40 shrink-0 rounded-l-3xl bg-[#e8c98a] px-5 py-8">
-          <p className="font-bold text-[#8b4513]">Domain</p>
-        </aside>
-
-        {/* Main area */}
-        <main className="flex-1 rounded-r-3xl bg-[#fdf6dc] px-8 py-8 shadow-sm">
-          {/* Stars */}
-          <StarIcon className="absolute right-16 top-32 h-6 w-6 text-[#e8c98a]" />
-          <StarIcon className="absolute right-8 bottom-32 h-7 w-7 text-[#e8c98a]" />
-
-          <h1 className="mb-6 font-baloo text-4xl font-extrabold text-[#8b4513]">
-            Collection
-          </h1>
-
-          {/* Search */}
-          <div className="mb-6 flex items-center rounded-full border border-[#e8c98a] bg-white px-5 py-2.5">
-            <input
-              type="text"
-              placeholder="Search🔍"
-              className="flex-1 bg-transparent text-sm text-[#8b4513] placeholder-[#c9a55a] outline-none"
-            />
-          </div>
-
-          {/* Grid */}
-          <div className="grid grid-cols-3 gap-3">
-            {PLACEHOLDER_PAGES.map((url) => (
+      <main className="relative h-screen w-full [container-type:size]">
+        <section className="absolute left-[4.17cqw] top-[14.08cqh] flex h-[80.46cqh] w-[91.6cqw] overflow-hidden rounded-[4.8cqh] bg-[#FFFFDA] shadow-lg">
+          <aside className="w-[20cqw] shrink-0 overflow-y-auto bg-[#FFDD98] p-[3cqh]">
+            <h2 className="mb-[2cqh] text-[length:3.2cqh] font-extrabold text-[#48403A]">
+              Domain
+            </h2>
+            {domains.map((name) => (
               <button
-                key={url}
-                className="rounded-2xl border border-[#e8c98a] bg-[#fdf6dc] px-4 py-3 text-left text-sm font-medium text-[#8b4513] shadow-sm transition hover:bg-[#f5e9b8]"
+                key={name}
+                onClick={() => setDomain(name)}
+                className={`mb-[1cqh] block w-full truncate rounded-full px-[2cqh] py-[1cqh] text-left text-[length:2.2cqh] font-bold ${
+                  domain === name ? "bg-[#C4793C] text-white" : "text-[#48403A] hover:bg-[#FFC773]"
+                }`}
               >
-                {url}
+                {name}
               </button>
             ))}
-          </div>
+          </aside>
 
-          {/* Dot decoration inside card */}
-          <div className="absolute right-10 top-24 h-3 w-3 rounded-full bg-[#90c090]" />
-        </main>
-      </div>
+          <div className="flex min-w-0 flex-1 flex-col p-[4cqh]">
+            <h1 className="text-[length:6cqh] font-extrabold leading-tight text-[#C4793C]">
+              Collection
+            </h1>
+
+            <div className="mt-[2cqh] flex gap-[1.5cqh]">
+              <input
+                value={newLink}
+                onChange={(e) => setNewLink(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && addLink()}
+                placeholder="Tempel link di sini"
+                aria-label="Link baru"
+                className={`flex-1 ${inputClass}`}
+              />
+              <button
+                onClick={addLink}
+                className="h-[7cqh] shrink-0 rounded-full border-[0.6cqh] border-[#C4793C] bg-[#FFC773] px-[3cqh] text-[length:2.6cqh] font-bold text-[#C4793C] transition hover:scale-105"
+              >
+                Add Link
+              </button>
+            </div>
+
+            <p role="status" className="h-[3.5cqh] px-[2cqh] text-[length:2cqh] text-red-700">
+              {message}
+            </p>
+
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search"
+              aria-label="Cari link"
+              className={`w-full shrink-0 ${inputClass}`}
+            />
+
+            <ul className="mt-[2cqh] min-h-0 flex-1 overflow-y-auto">
+              {shown.map((link) => (
+                <li
+                  key={link}
+                  className="mb-[1.2cqh] flex items-center gap-[2cqh] rounded-[2.4cqh] bg-[#FFE3BA] shadow-[inset_0_3px_3px_rgba(0,0,0,0.2),0_3px_4px_rgba(0,0,0,0.15)] px-[2.7cqh] py-[1.3cqh] text-[length:2.2cqh] font-bold text-[#48403A]"
+                >
+                  <a href={link} target="_blank" rel="noreferrer" className="flex-1 truncate hover:underline">
+                    {link}
+                  </a>
+                  <button onClick={() => removeLink(link)} className="text-[#C4793C] hover:underline">
+                    Hapus
+                  </button>
+                </li>
+              ))}
+              {shown.length === 0 && (
+                <li className="text-center text-[length:2.4cqh] text-[#48403A]">
+                  {links.length === 0
+                    ? "Belum ada link yang tersimpan. Simpan halaman lewat ekstensi atau tambah manual di atas."
+                    : "Link yang dicari ga ketemu."}
+                </li>
+              )}
+            </ul>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
