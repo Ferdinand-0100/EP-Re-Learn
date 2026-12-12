@@ -1,58 +1,69 @@
-import Image from 'next/image';
-import Link from 'next/link';
-import Navbar from '@/components/Navbar';
-import { PageDecorations, StarIcon } from '@/components/Decorations';
+import Image from "next/image";
+import Link from "next/link";
+import Navbar from "@/components/Navbar";
+
+function Star({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={`absolute z-20 fill-[#FFCC85] stroke-[#FFCC85] drop-shadow-md ${className}`}
+      strokeWidth="3"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3l2.6 6 6.4.6-4.8 4.3 1.4 6.4L12 17l-5.6 3.300 1.4-6.4L3 9.600 9.400 9z" />
+    </svg>
+  );
+}
 
 export default function HomePage() {
   return (
-    <div className="relative flex min-h-screen flex-col">
-      <PageDecorations />
-      <Navbar activePage="home" />
+    <div className="relative min-h-screen overflow-hidden bg-[#F4F5F0]">
+      <div className="absolute inset-x-0 top-0 z-30">
+        <Navbar isLoggedIn={false} />
+      </div>
 
-      {/* Hero card — vertically centered in remaining space */}
-      <main className="flex flex-1 items-center justify-center px-6 py-10">
-        <div className="relative w-full max-w-5xl overflow-visible rounded-3xl bg-[#fdf6dc] px-14 py-16 shadow-md">
-          {/* Stars inside card */}
-          <StarIcon className="absolute left-7 top-7 h-7 w-7 text-[#e8c98a]" />
-          <StarIcon className="absolute right-10 top-10 h-5 w-5 text-[#e8c98a]" />
-          <StarIcon className="absolute bottom-10 right-8 h-6 w-6 text-[#e8c98a]" />
+      <main className="relative h-screen w-full [container-type:size]">
+        <section className="absolute left-[4.17cqw] top-[14.08cqh] h-[80.46cqh] w-[91.6cqw] rounded-[4.8cqh] bg-[#FFFFDA] shadow-lg" />
 
-          {/* Dots inside card */}
-          <div className="absolute left-24 top-8 h-3 w-3 rounded-full bg-[#f0a0a0]" />
-          <div className="absolute right-24 bottom-14 h-2.5 w-2.5 rounded-full bg-[#f0d060]" />
+        <div className="absolute left-[-1.7cqh] top-[55.6cqh] size-[51cqh] rounded-full bg-[#E0E0C7]" />
+        <div className="absolute left-[37.2cqh] top-[67.4cqh] size-[26.5cqh] rounded-full bg-[#D6C1A9]" />
 
-          <div className="flex items-end gap-12">
-            {/* Cat image — overflows bottom of card */}
-            <div className="relative -mb-16 w-96 shrink-0">
-              {/* Decorative circle behind cat */}
-              <div className="absolute -bottom-4 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-[#d4b483] opacity-25" />
-              <Image
-                src="/Cat_1.png"
-                alt="Re:Learn mascot"
-                width={380}
-                height={380}
-                className="relative object-contain drop-shadow-lg"
-                priority
-              />
-            </div>
+        <Image
+          src="/Cat_1.png"
+          alt="Kucing Re:Learn"
+          width={640}
+          height={608}
+          priority
+          unoptimized
+          className="absolute left-[12cqh] top-[25cqh] z-10 h-auto w-[70cqh]"
+        />
 
-            {/* Text + CTA */}
-            <div className="flex flex-col gap-8 pb-6">
-              <p className="text-3xl font-bold leading-snug text-[#8b4513]">
-                Re:Learn turns the pages you read<br />
-                into a personal quiz library,<br />
-                so the knowledge actually sticks.
-              </p>
-              <div>
-                <Link
-                  href="/login"
-                  className="inline-block rounded-full bg-[#e8a96a] px-14 py-4 text-xl font-semibold text-white shadow-sm transition hover:bg-[#d4954a] active:scale-95"
-                >
-                  Start Now
-                </Link>
-              </div>
-            </div>
-          </div>
+        <div className="absolute left-[54.9cqh] top-[21.3cqh] size-[2.6cqh] rounded-full bg-[#FFD6B8] shadow-md" />
+        <div className="absolute left-[16.9cqh] top-[70cqh] z-20 size-[2.6cqh] rounded-full bg-[#FFF07D] shadow-md" />
+        <div className="absolute left-[68.8cqh] top-[93cqh] z-20 size-[3.15cqh] rounded-full bg-[#BFE5BD] shadow-md" />
+
+        <Star className="left-[10.6cqh] top-[19.3cqh] size-[6.4cqh] -rotate-12" />
+        <Star className="left-[93.1cqw] top-[42.22cqh] size-[8.53cqh] rotate-12" />
+        <Star className="left-[77.9cqh] top-[80.6cqh] size-[8.18cqh] -rotate-12" />
+
+        <div className="absolute left-[46cqw] top-[14.08cqh] flex h-[80.46cqh] w-[43cqw] flex-col justify-center">
+          <h1 className="text-[length:5cqh] font-extrabold leading-[1.4] text-[#C17A3E]">
+            Re:Learn adalah aplikasi yang membantu kamu belajar kembali dari
+            website yang sudah pernah kamu baca.
+          </h1>
+
+          <p className="mt-[3cqh] text-[length:2.5cqh] leading-[1.7] text-[#8C6A4D]">
+            Simpan domain yang kamu baca, lalu ubah menjadi quiz interaktif agar
+            materi lebih mudah diingat.
+          </p>
+
+          <Link
+            href="/login"
+            className="mt-[5cqh] flex h-[9cqh] w-[40cqh] items-center justify-center rounded-full border-[0.6cqh] border-[#C17A3E] bg-[#FFC773] text-[length:4cqh] font-bold text-[#C17A3E] shadow-md transition hover:scale-105"
+          >
+            Start Now
+          </Link>
         </div>
       </main>
     </div>

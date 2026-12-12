@@ -4,25 +4,23 @@
 @theme {
   --font-baloo: "Baloo 2", cursive;
 
-  /* Brand palette */
-  --color-cream: #fdf6dc;
-  --color-cream-dark: #f5e9b8;
-  --color-sage: #5c7a5c;
-  --color-sage-light: #6e8f6e;
-  --color-tan: #e8c98a;
+  --color-cream: #F5F5F0;
+  --color-cream-dark: #ffe099;
+  --color-sage: #5b8266;
+  --color-sage-light: #6e9478;
+  --color-tan: #fde0b6;
   --color-tan-light: #f0dba8;
-  --color-tan-dark: #c9a55a;
-  --color-brown: #8b4513;
+  --color-tan-dark: #c67432;
+  --color-brown: #8a4a18;
   --color-brown-light: #a0522d;
-  --color-peach: #e8a96a;
+  --color-peach: #fdbe6f;
   --color-peach-light: #f0c090;
-  --color-sand: #d4b483;
+  --color-sand: #cebba6;
 
-  /* Decorative dot colors */
-  --color-dot-orange: #f0a060;
-  --color-dot-yellow: #f0d060;
+  --color-dot-orange: #f5b98e;
+  --color-dot-yellow: #f6e05e;
   --color-dot-pink: #f0a0a0;
-  --color-dot-green: #90c090;
+  --color-dot-green: #b2dfc0;
 }
 
 * {
@@ -31,6 +29,7 @@
 
 body {
   font-family: var(--font-baloo);
-  background-color: #e8e0d0;
+  background-color: #f7f7f2;
   color: var(--color-brown);
+  overflow-x: hidden;
 }
