@@ -9,7 +9,7 @@ export const MIN_QUESTIONS = 5;
 export const MAX_QUESTIONS = 15;
 
 /** Chunk size (words) when splitting long articles */
-export const CHUNK_SIZE_WORDS = 1500;
+export const CHUNK_SIZE_WORDS = 750;
 
 /** Server-side fetch constraints */
 export const FETCH_TIMEOUT_MS = 10_000;
