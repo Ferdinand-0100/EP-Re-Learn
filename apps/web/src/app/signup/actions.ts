@@ -19,5 +19,5 @@ export async function signup(formData: FormData) {
   }
 
   // Email confirmation is disabled — redirect straight in
-  redirect('/collection');
+  redirect('/quiz');
 }

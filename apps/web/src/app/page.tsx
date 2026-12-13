@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
+import NavbarServer from "@/components/NavbarServer";
+import { createClient } from "@/lib/supabase/server";
 
 function Star({ className }: { className: string }) {
   return (
@@ -16,11 +17,16 @@ function Star({ className }: { className: string }) {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#F4F5F0]">
       <div className="absolute inset-x-0 top-0 z-30">
-        <Navbar isLoggedIn={false} />
+        <NavbarServer />
       </div>
 
       <main className="relative h-screen w-full [container-type:size]">
@@ -59,7 +65,7 @@ export default function HomePage() {
           </p>
 
           <Link
-            href="/login"
+            href={user ? "/quiz" : "/login"}
             className="mt-[5cqh] flex h-[9cqh] w-[40cqh] items-center justify-center rounded-full border-[0.6cqh] border-[#C17A3E] bg-[#FFC773] text-[length:4cqh] font-bold text-[#C17A3E] shadow-md transition hover:scale-105"
           >
             Start Now

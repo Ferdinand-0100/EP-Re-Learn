@@ -2,9 +2,7 @@ import {
   GeneratedQuestion,
   GeneratedQuiz,
   CHUNK_SIZE_WORDS,
-  MAX_QUESTIONS,
   MIN_QUESTIONS,
-  WORDS_PER_QUESTION,
 } from '@relearn/shared';
 
 const SYSTEM_PROMPT = `You help a learner remember what they read. Given the text of a web page,
@@ -25,6 +23,9 @@ Rules:
 Respond ONLY with JSON of exactly this shape:
 {"questions": [{"type": "mcq" | "cloze" | "short_answer", "prompt": string, "options": string[] (mcq only, exactly 4), "answer": string, "acceptedAnswers": string[] (cloze only, optional), "explanation": string, "sourceSnippet": string}]}
 Use exactly these field names and exactly these three type values — never "multiple-choice", "question", "source_snippet", or any other alias.`;
+
+/** Jumlah soal akhir yang disimpan per halaman. */
+const TARGET_QUESTIONS = 10;
 
 function chunkText(text: string): string[] {
   const words = text.split(/\s+/).filter(Boolean);
@@ -308,8 +309,8 @@ export async function generateQuestions(
   let candidates: GeneratedQuestion[] = [];
 
   for (const chunk of chunks) {
-    const words = chunk.split(/\s+/).length;
-    const count = Math.min(5, Math.max(3, Math.ceil(words / WORDS_PER_QUESTION)));
+    // Minta sedikit lebih banyak dari target, sebagai cadangan kalau ada soal yang gagal validasi.
+    const count = TARGET_QUESTIONS + 2;
     const questions = await callLlm(chunk, count);
     generated += questions.length;
     candidates = candidates.concat(questions);
@@ -317,7 +318,7 @@ export async function generateQuestions(
 
   let kept = dedupeQuestions(
     candidates.filter((q) => questionPassesGates(q, contentText)),
-  ).slice(0, MAX_QUESTIONS);
+  ).slice(0, TARGET_QUESTIONS);
 
   if (kept.length < MIN_QUESTIONS) {
     const retry = await callLlm(
@@ -327,7 +328,7 @@ export async function generateQuestions(
     generated += retry.length;
     kept = dedupeQuestions(
       candidates.concat(retry).filter((q) => questionPassesGates(q, contentText)),
-    ).slice(0, MAX_QUESTIONS);
+    ).slice(0, TARGET_QUESTIONS);
   }
 
   console.warn(`[generate] generated ${generated}, kept ${kept.length}`);
