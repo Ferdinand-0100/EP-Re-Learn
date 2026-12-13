@@ -50,11 +50,11 @@ export default function Navbar({ isLoggedIn = false }: NavbarProps) {
           })}
 
           {isLoggedIn ? (
-            <Link href="/profile">
+            <Link href="/settings">
               <div className="relative h-14 w-14 overflow-hidden rounded-full border-2 border-white">
                 <Image
                   src="/Cat_1.png"
-                  alt="Profile"
+                  alt="Settings"
                   fill
                   className="object-cover"
                 />
