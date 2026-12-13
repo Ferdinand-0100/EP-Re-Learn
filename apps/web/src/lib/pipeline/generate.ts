@@ -85,18 +85,34 @@ function parseQuizPayload(content: unknown): GeneratedQuestion[] {
   let parsedJson: unknown = content;
   if (typeof content === 'string') {
     try {
-      parsedJson = JSON.parse(content);
+      parsedJson = JSON.parse(content.slice(content.indexOf('{'), content.lastIndexOf('}') + 1));
     } catch {
+      console.warn('[generate] LLM reply is not valid JSON:', content.slice(0, 300) || '(empty)');
       return [];
     }
   }
-  const rawQuestions = (parsedJson as { questions?: unknown[] })?.questions;
-  if (!Array.isArray(rawQuestions)) return [];
-  const parsed = GeneratedQuiz.safeParse({
-    questions: rawQuestions.map(normalizeQuestion),
-  });
-  if (!parsed.success) return [];
-  return parsed.data.questions;
+  const rawQuestions = (parsedJson as { questions?: unknown[] } | null)?.questions;
+  if (!Array.isArray(rawQuestions)) {
+    console.warn('[generate] LLM reply has no questions array');
+    return [];
+  }
+
+  const valid: GeneratedQuestion[] = [];
+  for (const raw of rawQuestions) {
+    const q = normalizeQuestion(raw) as Record<string, unknown>;
+    if (q && typeof q === 'object') {
+      if (q.type !== 'mcq') delete q.options;
+      if (q.acceptedAnswers === null) delete q.acceptedAnswers;
+    }
+    const parsed = GeneratedQuestion.safeParse(q);
+    if (parsed.success) valid.push(parsed.data);
+    else console.warn('[generate] question rejected:', parsed.error.issues[0]?.path.join('.'), parsed.error.issues[0]?.message);
+  }
+  return valid;
+}
+
+function lettersOnly(value: string): string {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
 /** Validation gates — these matter more than the prompt. */
@@ -122,8 +138,8 @@ export function questionPassesGates(
   }
 
   // The source snippet must actually come from the page, else it is a hallucination.
-  const needle = normalizeForCompare(question.sourceSnippet).slice(0, 120);
-  if (needle && !normalizeForCompare(contentText).includes(needle)) return false;
+  const needle = lettersOnly(question.sourceSnippet).slice(0, 60);
+  if (needle && !lettersOnly(contentText).includes(needle)) return false;
 
   return true;
 }
@@ -239,6 +255,7 @@ async function requestCompletion(
         model: provider.model,
         temperature: 0.3,
         max_tokens: 3_000,
+        ...(provider.model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           {
@@ -285,7 +302,7 @@ export async function generateQuestions(
   generated: number;
   model: string;
 }> {
-  const chunks = chunkText(contentText);
+  const chunks = chunkText(contentText).slice(0, 1);
 
   let generated = 0;
   let candidates: GeneratedQuestion[] = [];
@@ -312,6 +329,8 @@ export async function generateQuestions(
       candidates.concat(retry).filter((q) => questionPassesGates(q, contentText)),
     ).slice(0, MAX_QUESTIONS);
   }
+
+  console.warn(`[generate] generated ${generated}, kept ${kept.length}`);
 
   return {
     kept,

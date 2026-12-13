@@ -3,38 +3,60 @@
 import { useState } from "react";
 import Image from "next/image";
 
-const QUESTIONS = [
-  {
-    prompt: "Apa yang terjadi jika dua ekor kucing oren bertemu di jalan?",
-    options: [
-      "Mereka berdiskusi tentang ekonomi global",
-      "Mereka saling berbagi satu sel otak (one orange braincell) yang dipakai bergantian",
-      "Mereka langsung membuka cabang minimarket baru",
-      "Mereka tidur berjajar dengan rapi dan sopan",
-    ],
-    answer: 1,
-  },
-  {
-    prompt: "Apa itu spaced repetition?",
-    options: [
-      "Mengulang materi dengan jeda yang makin panjang",
-      "Membaca satu halaman sepuluh kali berturut-turut",
-      "Menandai teks dengan banyak warna",
-      "Mencatat tanpa melihat sumbernya",
-    ],
-    answer: 0,
-  },
-  {
-    prompt: "Apa itu active recall?",
-    options: [
-      "Membaca ulang catatan pelan-pelan",
-      "Menonton video materi dua kali",
-      "Mengingat jawaban tanpa melihat materi",
-      "Menyalin isi buku ke catatan",
-    ],
-    answer: 2,
-  },
-];
+type Question = {
+  id: string;
+  type: "mcq" | "cloze" | "short_answer";
+  prompt: string;
+  options: string[] | null;
+  answer: string;
+  acceptedAnswers: string[] | null;
+};
+
+const QUIZ_SIZE = 10;
+
+function shuffle<T>(items: T[]) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+const normalize = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
+
+const isCorrect = (question: Question, given = "") =>
+  [question.answer, ...(question.acceptedAnswers ?? [])].some((a) => normalize(a) === normalize(given));
+
+async function getJson(url: string) {
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error();
+  return res.json();
+}
+
+async function loadQuestions() {
+  const list = await getJson("/api/pages?status=ready&limit=50");
+  const pages = shuffle<{ id: string }>(list.items).slice(0, QUIZ_SIZE);
+  const groups = await Promise.all(
+    pages.map(async (page) => {
+      const data = await getJson(`/api/pages/${page.id}`);
+      return shuffle<Question>(data.questions);
+    }),
+  );
+
+  const picked: Question[] = [];
+  for (const type of ["mcq", "cloze"]) {
+    const queues = groups.map((group) => group.filter((q) => q.type === type));
+    while (picked.length < QUIZ_SIZE && queues.some((queue) => queue.length > 0)) {
+      for (const queue of queues) {
+        const next = queue.shift();
+        if (next && picked.length < QUIZ_SIZE) picked.push(next);
+      }
+    }
+  }
+
+  return shuffle(picked).map((q) => ({ ...q, options: q.options ? shuffle(q.options) : null }));
+}
 
 const buttonClass =
   "h-[8.2cqh] w-[42cqh] rounded-full border-[0.65cqh] border-[#C4793C] bg-[#FFC773] text-[length:3.7cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105";
@@ -80,29 +102,68 @@ function Arrow({ flip }: { flip?: boolean }) {
 export default function QuizClient() {
   const [screen, setScreen] = useState<"start" | "question" | "result">("start");
   const [current, setCurrent] = useState(0);
-  const [answers, setAnswers] = useState<number[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [answers, setAnswers] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
 
-  const total = QUESTIONS.length;
-  const question = QUESTIONS[current];
-  const progress = ((current + 1) / total) * 100;
-  const correct = QUESTIONS.filter((q, i) => answers[i] === q.answer).length;
-  const score = Math.round((correct / total) * 100);
+  const total = questions.length;
+  const question = questions[current];
+  const progress = total ? ((current + 1) / total) * 100 : 0;
+  const correct = questions.filter((q, i) => isCorrect(q, answers[i])).length;
+  const score = total ? Math.round((correct / total) * 100) : 0;
 
-  function start() {
-    setCurrent(0);
-    setAnswers([]);
-    setScreen("question");
+  async function start() {
+    if (loading) return;
+    setLoading(true);
+    setMessage("");
+    try {
+      const next = await loadQuestions();
+      if (next.length === 0) {
+        setMessage("Belum ada soal. Simpan halaman dulu, terus tunggu statusnya Siap di Collection.");
+        setScreen("start");
+        return;
+      }
+      setQuestions(next);
+      setCurrent(0);
+      setAnswers([]);
+      setScreen("question");
+    } catch {
+      setMessage("Gagal mengambil soal. Coba refresh atau login ulang.");
+      setScreen("start");
+    } finally {
+      setLoading(false);
+    }
   }
 
-  function choose(index: number) {
+  function choose(value: string) {
     const next = [...answers];
-    next[current] = index;
+    next[current] = value;
     setAnswers(next);
   }
 
+  async function saveResults() {
+    for (const [i, q] of questions.entries()) {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          questionId: q.id,
+          answerGiven: answers[i],
+          rating: isCorrect(q, answers[i]) ? 3 : 1,
+        }),
+      }).catch(() => null);
+      if (!res?.ok) setMessage("Sebagian hasil gagal disimpan.");
+    }
+  }
+
   function goNext() {
-    if (current < total - 1) setCurrent(current + 1);
-    else setScreen("result");
+    if (current < total - 1) {
+      setCurrent(current + 1);
+      return;
+    }
+    setScreen("result");
+    saveResults();
   }
 
   return (
@@ -126,8 +187,11 @@ export default function QuizClient() {
               Pertanyaan akan dibuat berdasarkan history domain yang telah kamu simpan
             </h1>
             <button onClick={start} className={`mt-[7cqh] ${buttonClass}`}>
-              START QUIZ
+              {loading ? "MEMUAT..." : "START QUIZ"}
             </button>
+            <p role="status" className="mt-[2cqh] w-[50cqw] text-center text-[length:2.2cqh] font-bold text-red-700">
+              {message}
+            </p>
           </div>
           <Image
             src="/Cat_2.png"
@@ -140,7 +204,7 @@ export default function QuizClient() {
         </>
       )}
 
-      {screen === "question" && (
+      {screen === "question" && question && (
         <>
           <Dot className="left-[81.3cqw] top-[93.3cqh] bg-[#FFD6B8]" />
 
@@ -161,21 +225,33 @@ export default function QuizClient() {
             </h2>
 
             <div className="flex min-h-0 flex-1 flex-col gap-[2.4cqh] overflow-y-auto pb-[1cqh]">
-              {question.options.map((option, index) => (
-                <button
-                  key={option}
-                  onClick={() => choose(index)}
-                  aria-pressed={answers[current] === index}
-                  className={`flex min-h-[8cqh] shrink-0 items-center gap-[1.5cqh] rounded-[4cqh] px-[2.2cqh] py-[1cqh] text-left text-[length:3cqh] font-bold shadow-md transition ${
-                    answers[current] === index
-                      ? "bg-[#C4793C] text-white"
-                      : "bg-[#FFE3BA] text-[#C4793C] hover:bg-[#FFD79E]"
-                  }`}
-                >
-                  <CatIcon />
-                  {option}
-                </button>
-              ))}
+              {question.type === "cloze" ? (
+                <input
+                  key={question.id}
+                  value={answers[current] ?? ""}
+                  onChange={(e) => choose(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && answers[current]?.trim() && goNext()}
+                  placeholder="Ketik jawabanmu"
+                  aria-label="Jawaban"
+                  className="h-[9cqh] shrink-0 rounded-full bg-[#FFE3BA] px-[3cqh] text-center text-[length:3cqh] font-bold text-[#C4793C] placeholder-[#C9A58A] shadow-md outline-none focus:ring-4 focus:ring-[#C4793C]/40"
+                />
+              ) : (
+                question.options?.map((option) => (
+                  <button
+                    key={option}
+                    onClick={() => choose(option)}
+                    aria-pressed={answers[current] === option}
+                    className={`flex min-h-[8cqh] shrink-0 items-center gap-[1.5cqh] rounded-[4cqh] px-[2.2cqh] py-[1cqh] text-left text-[length:3cqh] font-bold shadow-md transition ${
+                      answers[current] === option
+                        ? "bg-[#C4793C] text-white"
+                        : "bg-[#FFE3BA] text-[#C4793C] hover:bg-[#FFD79E]"
+                    }`}
+                  >
+                    <CatIcon />
+                    {option}
+                  </button>
+                ))
+              )}
             </div>
           </div>
 
@@ -189,7 +265,7 @@ export default function QuizClient() {
           </button>
           <button
             onClick={goNext}
-            disabled={answers[current] === undefined}
+            disabled={!answers[current]?.trim()}
             aria-label="Selanjutnya"
             className={`right-[6.9cqw] ${arrowClass}`}
           >
@@ -210,8 +286,11 @@ export default function QuizClient() {
               {score}/100
             </p>
             <button onClick={start} className={`mt-[3cqh] ${buttonClass}`}>
-              Start Again
+              {loading ? "Memuat..." : "Start Again"}
             </button>
+            <p role="status" className="mt-[2cqh] text-[length:2.2cqh] font-bold text-red-700">
+              {message}
+            </p>
           </div>
           <Image
             src="/Cat_2.png"

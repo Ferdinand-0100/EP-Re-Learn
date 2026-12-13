@@ -1,7 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
+
+type Page = {
+  id: string;
+  url: string;
+  title: string | null;
+  status: "pending" | "extracting" | "generating" | "ready" | "failed";
+};
+
+const STATUS_LABEL = {
+  pending: "Menunggu",
+  extracting: "Membaca halaman",
+  generating: "Membuat quiz",
+  ready: "Siap",
+  failed: "Gagal",
+};
+
+async function fetchPages() {
+  const all: Page[] = [];
+  let cursor: string | null = null;
+  do {
+    const query: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
+    const res = await fetch(`/api/pages?limit=50${query}`, { cache: "no-store" });
+    if (!res.ok) throw new Error();
+    const data: { items: Page[]; nextCursor: string | null } = await res.json();
+    all.push(...data.items);
+    cursor = data.nextCursor;
+  } while (cursor);
+  return all;
+}
 
 const domainOf = (link: string) => new URL(link).hostname.replace(/^www\./, "");
 
@@ -9,42 +38,89 @@ const inputClass =
   "h-[7cqh] min-w-0 rounded-full border-[0.35cqh] border-[#E98F47] bg-white px-[2.7cqh] text-[length:2.4cqh] font-bold text-[#48403A] placeholder-[#C9A58A] shadow-md outline-none focus:ring-4 focus:ring-[#C4793C]/40";
 
 export default function CollectionPage() {
-  const [links, setLinks] = useState<string[]>([]);
+  const [pages, setPages] = useState<Page[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [domain, setDomain] = useState("Semua");
   const [search, setSearch] = useState("");
   const [newLink, setNewLink] = useState("");
   const [message, setMessage] = useState("");
 
-  const domains = ["Semua", ...Array.from(new Set(links.map(domainOf)))];
-  const shown = links.filter(
-    (link) =>
-      (domain === "Semua" || domainOf(link) === domain) &&
-      link.toLowerCase().includes(search.toLowerCase()),
+  const load = useCallback(async () => {
+    try {
+      setPages(await fetchPages());
+    } catch {
+      setMessage("Gagal mengambil data. Coba refresh atau login ulang.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const busy = pages.some((page) => ["pending", "extracting", "generating"].includes(page.status));
+
+  useEffect(() => {
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
+  }, [load]);
+
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setInterval(load, 5000);
+    return () => clearInterval(timer);
+  }, [busy, load]);
+
+  const domains = ["Semua", ...Array.from(new Set(pages.map((page) => domainOf(page.url))))];
+  const shown = pages.filter(
+    (page) =>
+      (domain === "Semua" || domainOf(page.url) === domain) &&
+      `${page.title ?? ""} ${page.url}`.toLowerCase().includes(search.toLowerCase()),
   );
 
-  function addLink() {
+  async function addLink() {
+    if (saving) return;
     const text = newLink.trim();
+    let url: URL;
     try {
-      const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+      url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
       if (!url.hostname.includes(".")) throw new Error();
-      if (links.includes(url.href)) {
-        setMessage("Link itu udah ada.");
-        return;
-      }
-      setLinks([url.href, ...links]);
+    } catch {
+      setMessage("Link-nya belum valid.");
+      return;
+    }
+    if (pages.some((page) => page.url === url.href)) {
+      setMessage("Link itu udah ada.");
+      return;
+    }
+    setSaving(true);
+    setMessage("");
+    try {
+      const res = await fetch("/api/pages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: url.href }),
+      });
+      if (!res.ok) throw new Error();
       setNewLink("");
       setSearch("");
       setDomain("Semua");
-      setMessage("");
+      await load();
     } catch {
-      setMessage("Link-nya belum valid.");
+      setMessage("Link gagal disimpan.");
+    } finally {
+      setSaving(false);
     }
   }
 
-  function removeLink(target: string) {
-    const rest = links.filter((link) => link !== target);
-    setLinks(rest);
-    if (!rest.some((link) => domainOf(link) === domain)) setDomain("Semua");
+  async function removePage(target: Page) {
+    const res = await fetch(`/api/pages/${target.id}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      setMessage("Link gagal dihapus.");
+      return;
+    }
+    const rest = pages.filter((page) => page.id !== target.id);
+    setPages(rest);
+    if (!rest.some((page) => domainOf(page.url) === domain)) setDomain("Semua");
   }
 
   return (
@@ -90,7 +166,7 @@ export default function CollectionPage() {
                 onClick={addLink}
                 className="h-[7cqh] shrink-0 rounded-full border-[0.6cqh] border-[#C4793C] bg-[#FFC773] px-[3cqh] text-[length:2.6cqh] font-bold text-[#C4793C] transition hover:scale-105"
               >
-                Add Link
+                {saving ? "Menyimpan..." : "Add Link"}
               </button>
             </div>
 
@@ -107,24 +183,30 @@ export default function CollectionPage() {
             />
 
             <ul className="mt-[2cqh] min-h-0 flex-1 overflow-y-auto">
-              {shown.map((link) => (
+              {shown.map((page) => (
                 <li
-                  key={link}
+                  key={page.id}
                   className="mb-[1.2cqh] flex items-center gap-[2cqh] rounded-[2.4cqh] bg-[#FFE3BA] shadow-[inset_0_3px_3px_rgba(0,0,0,0.2),0_3px_4px_rgba(0,0,0,0.15)] px-[2.7cqh] py-[1.3cqh] text-[length:2.2cqh] font-bold text-[#48403A]"
                 >
-                  <a href={link} target="_blank" rel="noreferrer" className="flex-1 truncate hover:underline">
-                    {link}
+                  <a href={page.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 hover:underline">
+                    <span className="block truncate">{page.title || page.url}</span>
+                    <span className="block truncate text-[length:1.7cqh] font-medium opacity-70">{page.url}</span>
                   </a>
-                  <button onClick={() => removeLink(link)} className="text-[#C4793C] hover:underline">
+                  <span className="shrink-0 text-[length:1.8cqh] text-[#C4793C]">
+                    {STATUS_LABEL[page.status]}
+                  </span>
+                  <button onClick={() => removePage(page)} className="text-[#C4793C] hover:underline">
                     Hapus
                   </button>
                 </li>
               ))}
               {shown.length === 0 && (
                 <li className="text-center text-[length:2.4cqh] text-[#48403A]">
-                  {links.length === 0
-                    ? "Belum ada link yang tersimpan. Simpan halaman lewat ekstensi atau tambah manual di atas."
-                    : "Link yang dicari ga ketemu."}
+                  {loading
+                    ? "Memuat..."
+                    : pages.length === 0
+                      ? "Belum ada link yang tersimpan. Simpan halaman lewat ekstensi atau tambah manual di atas."
+                      : "Link yang dicari ga ketemu."}
                 </li>
               )}
             </ul>
