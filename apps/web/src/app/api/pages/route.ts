@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import {
   CreatePageBody,
   canonicalizeUrl,
@@ -84,11 +84,14 @@ export async function POST(req: Request) {
     pageId = inserted.id;
   }
 
-  // Kick off processing without blocking the response (Inngest replaces this later).
-  if (process.env.NEXT_RUNTIME === 'nodejs') {
-    runPipeline(pageId).catch(() => {
-      /* status flips to failed inside runPipeline */
-    });
+  // Use Next.js `after()` so Vercel keeps the function alive until the
+  // pipeline finishes rather than killing it when the response is sent.
+  // Falls back to fire-and-forget on runtimes that don't support after().
+  const pipeline = runPipeline(pageId);
+  try {
+    after(pipeline);
+  } catch {
+    pipeline.catch(() => { /* status flips to failed inside runPipeline */ });
   }
 
   return NextResponse.json(

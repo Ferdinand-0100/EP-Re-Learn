@@ -2,7 +2,12 @@ import crypto from 'node:crypto';
 import { MIN_CONTENT_WORDS } from '@relearn/shared';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { extractFromUrl } from './extract';
-import { generateQuestions } from './generate';
+import { generateQuestions, llmConfigured } from './generate';
+
+/** Pages stuck in an in-flight status longer than this are considered stranded. */
+const STALE_AFTER_MS = 10 * 60 * 1000;
+/** Cap on concurrently requeued pipelines so a sweep can't stampede the LLM quota. */
+const MAX_REQUEUE_PER_SWEEP = 3;
 
 export function hashUrl(canonicalUrl: string): string {
   return crypto.createHash('sha256').update(canonicalUrl).digest('hex');
@@ -45,6 +50,16 @@ export async function runPipeline(pageId: string): Promise<void> {
     .eq('id', pageId)
     .single();
   if (pageError || !page) return;
+
+  if (!llmConfigured()) {
+    await setStatus(
+      admin,
+      pageId,
+      'failed',
+      'Question generation is not configured on the server (LLM_API_KEY / LLM_MODEL).',
+    );
+    return;
+  }
 
   try {
     // ── extract ──────────────────────────────────────────────
@@ -144,4 +159,47 @@ export async function runPipeline(pageId: string): Promise<void> {
       err instanceof Error ? err.message : 'Unexpected failure while processing the page.';
     await setStatus(admin, pageId, 'failed', message);
   }
+}
+
+/**
+ * Requeue pages stranded mid-pipeline (process restart, crash, deploy).
+ * Returns how many pipelines were relaunched. Call from instrumentation
+ * or an admin route; safe to run repeatedly.
+ */
+export async function requeueStrandedPages(): Promise<number> {
+  const admin = createAdminClient();
+  const cutoff = new Date(Date.now() - STALE_AFTER_MS).toISOString();
+
+  // Failed pages with no questions yet also get one automatic retry.
+  const { data: stranded } = await admin
+    .from('pages')
+    .select('id, status, created_at')
+    .or(
+      `status.in.(extracting,generating),and(status.eq.failed,error.is.null)`,
+    )
+    .lt('created_at', cutoff)
+    .limit(MAX_REQUEUE_PER_SWEEP);
+
+  if (!stranded || stranded.length === 0) return 0;
+
+  let launched = 0;
+  for (const row of stranded) {
+    // Claim the row first so concurrent sweeps can't double-run it.
+    const { data: claimed } = await admin
+      .from('pages')
+      .update({ status: 'pending', error: null })
+      .eq('id', row.id)
+      .eq('status', row.status)
+      .select('id')
+      .maybeSingle();
+
+    if (!claimed) continue;
+
+    runPipeline(row.id).catch(() => {
+      /* status flips to failed inside runPipeline */
+    });
+    launched += 1;
+  }
+
+  return launched;
 }
