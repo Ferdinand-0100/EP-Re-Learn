@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MIN_CONTENT_WORDS } from '@relearn/shared';
-import { addPage, lookupPage, API_BASE, ApiError, type LookupResult } from '@/lib/api';
+import { addPage, getPageError, lookupPage, API_BASE, ApiError, type LookupResult } from '@/lib/api';
 import { getAccessToken, getSession, signIn, signOut } from '@/lib/auth';
 import './App.css';
 
@@ -15,7 +15,12 @@ const STATUS_LABEL: Record<string, string> = {
   failed: '❌ Gagal membuat kuis',
 };
 
-const isSavable = (url?: string): url is string => !!url && /^https?:\/\//i.test(url);
+// hanya halaman web biasa; situs Re:Learn sendiri dan hasil pencarian Google ditolak
+const isSavable = (url?: string): url is string =>
+  !!url &&
+  /^https?:\/\//i.test(url) &&
+  !url.startsWith(API_BASE) &&
+  !/^https?:\/\/(www\.)?google\.[^/]+\/search/i.test(url);
 
 function openPage(path: string) {
   browser.tabs.create({ url: `${API_BASE}${path}` });
@@ -30,7 +35,9 @@ export default function App() {
   const [userEmail, setUserEmail] = useState('');
   const [tabUrl, setTabUrl] = useState<string | undefined>();
   const [existing, setExisting] = useState<Existing | null>(null);
+  const [failReason, setFailReason] = useState('');
 
+  // cek apakah halaman aktif sudah ada di library
   async function checkCurrentPage(token: string) {
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
     const url = tab?.url;
@@ -56,6 +63,7 @@ export default function App() {
     enter().catch(() => setView('login'));
   }, []);
 
+  // selama kuis dibuat, cek status tiap 3 detik
   useEffect(() => {
     if (!existing || !tabUrl) return;
     if (existing.status !== 'pending' && existing.status !== 'generating') return;
@@ -67,6 +75,16 @@ export default function App() {
     }, 3000);
     return () => clearInterval(timer);
   }, [existing, tabUrl]);
+
+  // kalau gagal, ambil alasannya dari server supaya bisa ditampilkan
+  useEffect(() => {
+    setFailReason('');
+    if (existing?.status !== 'failed') return;
+    getAccessToken()
+      .then((token) => (token ? getPageError(token, existing.id) : null))
+      .then((reason) => setFailReason(reason ?? ''))
+      .catch(() => {});
+  }, [existing]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -108,6 +126,7 @@ export default function App() {
       const data = await browser.tabs.sendMessage(tab.id, { type: 'EXTRACT' });
       if (!data) throw new Error('Tidak ada balasan dari halaman');
 
+      // teks terlalu pendek → kirim tanpa teks, server mencoba mengambil sendiri
       const words = data.text.trim().split(/\s+/).filter(Boolean).length;
       const result = await addPage(token, {
         url: data.url,
@@ -167,9 +186,18 @@ export default function App() {
             <div className="card">
               <p className="status">{STATUS_LABEL[existing.status] ?? existing.status}</p>
               <p className="muted small">Halaman ini sudah ada di library kamu.</p>
-              <button className="btn" onClick={() => openPage(existing.status === 'ready' ? '/quiz' : '/collection')}>
-                {existing.status === 'ready' ? 'Kerjakan kuis' : 'Buka library'}
-              </button>
+              {existing.status === 'failed' && failReason && (
+                <p className="error small">{failReason}</p>
+              )}
+              {existing.status === 'failed' ? (
+                <button className="btn" onClick={handleAdd} disabled={action === 'working'}>
+                  {action === 'working' ? 'Mencoba lagi…' : 'Coba lagi'}
+                </button>
+              ) : (
+                <button className="btn" onClick={() => openPage(existing.status === 'ready' ? '/quiz' : '/collection')}>
+                  {existing.status === 'ready' ? 'Kerjakan kuis' : 'Buka library'}
+                </button>
+              )}
             </div>
           ) : (
             <button className="btn" onClick={handleAdd} disabled={action === 'working'}>

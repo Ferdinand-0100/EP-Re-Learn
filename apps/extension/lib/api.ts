@@ -19,7 +19,7 @@ async function call(path: string, token: string, init?: RequestInit) {
         },
         });
     } catch {
-        throw new Error('Tidak bisa terhubung ke server');
+    throw new Error('Tidak bisa terhubung ke server');
     }
 
     const json = await res.json().catch(() => null);
@@ -46,4 +46,9 @@ export type LookupResult = { saved: false } | { saved: true; id: string; status:
 
 export async function lookupPage(token: string, url: string) {
     return call(`/api/pages/lookup?url=${encodeURIComponent(url)}`, token) as Promise<LookupResult>;
+}
+
+export async function getPageError(token: string, id: string) {
+    const json = await call(`/api/pages/${id}`, token);
+    return (json?.page?.error ?? null) as string | null;
 }
