@@ -121,12 +121,14 @@ export async function runPipeline(pageId: string): Promise<void> {
     if (insertError || !inserted) throw insertError ?? new Error('Insert failed');
 
     // ── init review states (one FSRS card per question) ───────
-    await admin.from('review_states').insert(
+    const { error: stateError } = await admin.from('review_states').insert(
       inserted.map((row) => ({
         question_id: row.id,
         user_id: userId,
+        learning_steps: 0,
       })),
     );
+    if (stateError) throw stateError;
 
     await admin.from('generation_runs').insert({
       page_id: pageId,
