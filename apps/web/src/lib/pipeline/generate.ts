@@ -99,33 +99,6 @@ function parseQuizPayload(content: unknown): GeneratedQuestion[] {
   return parsed.data.questions;
 }
 
-/** Sleep that reads Groq's retry-after hint when present. */
-async function sleepForRetry(res: Response): Promise<number> {
-  const header = res.headers.get('retry-after');
-  let seconds = Number(header ?? 0);
-  if (!seconds) {
-    const body = await res.clone().text().catch(() => '');
-    const match = body.match(/try again in ([0-9.]+)s/i);
-    seconds = match ? Number(match[1]) : 0;
-  }
-  // Free-tier TPM windows replenish per minute; never retry sooner than that.
-  return Math.max(75_000, Math.min(120_000, (seconds || 75) * 1000));
-}
-
-/**
- * Free-tier TPM (~8k for gpt-oss-120b) fits roughly one full
- * chunk+completion per minute, so pace call starts a window apart.
- */
-let lastCallAt = 0;
-const CALL_SPACING_MS = 70_000;
-
-async function respectSpacing() {
-  const elapsed = Date.now() - lastCallAt;
-  if (elapsed >= 0 && elapsed < CALL_SPACING_MS) {
-    await new Promise((r) => setTimeout(r, CALL_SPACING_MS - elapsed));
-  }
-}
-
 /** Validation gates — these matter more than the prompt. */
 export function questionPassesGates(
   q: GeneratedQuestion,
@@ -171,28 +144,99 @@ function dedupeQuestions(
   return kept;
 }
 
-async function callLlm(chunk: string, count: number): Promise<GeneratedQuestion[]> {
-  const base = process.env.LLM_BASE_URL ?? 'https://api.openai.com/v1';
-  const apiKey = process.env.LLM_API_KEY;
-  const model = process.env.LLM_MODEL;
+type ProviderConfig = {
+  base: string;
+  apiKey: string;
+  model: string;
+};
 
-  if (!apiKey || !model) {
+function activeProvider(): ProviderConfig {
+  return {
+    base: process.env.LLM_BASE_URL ?? 'https://api.openai.com/v1',
+    apiKey: process.env.LLM_API_KEY!,
+    model: process.env.LLM_MODEL!,
+  };
+}
+
+/** Optional second provider used when the primary exhausts retries. */
+function fallbackProvider(): ProviderConfig | null {
+  const base = process.env.LLM_FALLBACK_BASE_URL;
+  const apiKey = process.env.LLM_FALLBACK_API_KEY;
+  const model = process.env.LLM_FALLBACK_MODEL;
+  if (!base || !apiKey || !model) return null;
+  return { base, apiKey, model };
+}
+
+/** Is the config usable at all? Guards generateQuestions callers. */
+export function llmConfigured(): boolean {
+  const p = activeProvider();
+  return Boolean(p.apiKey && p.model);
+}
+
+async function callLlm(chunk: string, count: number): Promise<GeneratedQuestion[]> {
+  const primary = activeProvider();
+  if (!primary.apiKey || !primary.model) {
     throw new Error('LLM generation is not configured (LLM_API_KEY / LLM_MODEL).');
   }
+  const secondary = fallbackProvider();
 
-  // Free-tier TPM caps bite mid-pipeline; pace + retry with backoff.
+  for (const provider of secondary ? [primary, secondary] : [primary]) {
+    try {
+      return await requestCompletion(provider, chunk, count);
+    } catch (err) {
+      const last = provider === (secondary ?? primary);
+      if (last) throw err;
+      // Primary exhausted its attempts; degrade to the fallback provider.
+    }
+  }
+
+  throw new Error('LLM request failed on all providers.');
+}
+
+/**
+ * Free-tier TPM (~8k for gpt-oss-120b) fits roughly one full
+ * chunk+completion per minute, so pace call starts a window apart.
+ */
+let lastCallAt = 0;
+const CALL_SPACING_MS = 70_000;
+
+async function respectSpacing() {
+  const elapsed = Date.now() - lastCallAt;
+  if (elapsed >= 0 && elapsed < CALL_SPACING_MS) {
+    await new Promise((r) => setTimeout(r, CALL_SPACING_MS - elapsed));
+  }
+}
+
+/** Sleep that reads Groq's retry-after hint when present. */
+async function sleepForRetry(res: Response): Promise<number> {
+  const header = res.headers.get('retry-after');
+  let seconds = Number(header ?? 0);
+  if (!seconds) {
+    const body = await res.clone().text().catch(() => '');
+    const match = body.match(/try again in ([0-9.]+)s/i);
+    seconds = match ? Number(match[1]) : 0;
+  }
+  // Free-tier TPM windows replenish per minute; never retry sooner than that.
+  return Math.max(75_000, Math.min(120_000, (seconds || 75) * 1000));
+}
+
+async function requestCompletion(
+  provider: ProviderConfig,
+  chunk: string,
+  count: number,
+): Promise<GeneratedQuestion[]> {
   for (let attempt = 0; attempt < 5; attempt++) {
     await respectSpacing();
     lastCallAt = Date.now();
 
-    const res = await fetch(`${base}/chat/completions`, {
+    const res = await fetch(`${provider.base}/chat/completions`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${apiKey}`,
+        authorization: `Bearer ${provider.apiKey}`,
       },
       body: JSON.stringify({
-        model,
+        model: provider.model,
         temperature: 0.3,
         max_tokens: 3_000,
         messages: [
@@ -207,7 +251,7 @@ async function callLlm(chunk: string, count: number): Promise<GeneratedQuestion[
     });
 
     if (res.status === 429 || res.status >= 500) {
-      if (attempt === 3) {
+      if (attempt === 4) {
         throw new Error(`LLM request failed with status ${res.status} after retries.`);
       }
       const waitMs = await sleepForRetry(res);
