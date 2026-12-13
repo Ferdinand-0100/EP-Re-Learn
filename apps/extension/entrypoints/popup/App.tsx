@@ -15,12 +15,14 @@ const STATUS_LABEL: Record<string, string> = {
   failed: '❌ Gagal membuat kuis',
 };
 
-// hanya halaman web biasa; situs Re:Learn sendiri dan hasil pencarian Google ditolak
+// hanya halaman web biasa; situs Re:Learn sendiri dan halaman hasil pencarian ditolak
+const SEARCH_HOSTS = /^(?:[a-z0-9-]+\.)*(?:google|bing|duckduckgo|ecosia|brave|yahoo|yandex|baidu)\.[a-z.]+$/i;
+
 const isSavable = (url?: string): url is string =>
   !!url &&
   /^https?:\/\//i.test(url) &&
   !url.startsWith(API_BASE) &&
-  !/^https?:\/\/(www\.)?google\.[^/]+\/search/i.test(url);
+  !(new URL(url).hostname.match(SEARCH_HOSTS) && /\/search|\/webhp/i.test(new URL(url).pathname));
 
 function openPage(path: string) {
   browser.tabs.create({ url: `${API_BASE}${path}` });
@@ -36,18 +38,26 @@ export default function App() {
   const [tabUrl, setTabUrl] = useState<string | undefined>();
   const [existing, setExisting] = useState<Existing | null>(null);
   const [failReason, setFailReason] = useState('');
+  const [lookupError, setLookupError] = useState(false);
 
   // cek apakah halaman aktif sudah ada di library
   async function checkCurrentPage(token: string) {
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
     const url = tab?.url;
     setTabUrl(url);
+    setLookupError(false);
     if (!isSavable(url)) return;
     try {
       const result = await lookupPage(token, url);
       setExisting(result.saved ? result : null);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) setView('login');
+      // 401 → sesi habis; selain itu jangan anggap halaman belum tersimpan,
+      // cukup tandai gagal memeriksa supaya pengguna tahu statusnya belum pasti
+      if (e instanceof ApiError && e.status === 401) {
+        setView('login');
+      } else {
+        setLookupError(true);
+      }
     }
   }
 
@@ -200,9 +210,16 @@ export default function App() {
               )}
             </div>
           ) : (
-            <button className="btn" onClick={handleAdd} disabled={action === 'working'}>
-              {action === 'working' ? 'Menyimpan…' : 'Add to library'}
-            </button>
+            <div className="stack">
+              <button className="btn" onClick={handleAdd} disabled={action === 'working'}>
+                {action === 'working' ? 'Menyimpan…' : 'Add to library'}
+              </button>
+              {lookupError && (
+                <p className="error small">
+                  Tidak bisa memeriksa status halaman ini. Kalau sudah pernah disimpan, tombol di atas tetap aman dipakai.
+                </p>
+              )}
+            </div>
           )}
 
           {action === 'error' && message && <p className="error">❌ {message}</p>}

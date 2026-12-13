@@ -25,15 +25,31 @@ async function callAuth(grant: 'password' | 'refresh_token', body: object) {
     let res: Response;
     try {
         res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=${grant}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
-        body: JSON.stringify(body),
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+            body: JSON.stringify(body),
         });
     } catch {
         throw new Error('Tidak bisa terhubung ke server login');
     }
     const json = (await res.json().catch(() => null)) as TokenResponse | null;
     return { ok: res.ok, json };
+}
+
+// Best-effort server-side revoke of the refresh token, so signing out of the
+// extension actually invalidates the session instead of only clearing storage.
+async function revokeSession(session: Session) {
+    try {
+        await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${session.accessToken}`,
+                apikey: SUPABASE_KEY,
+            },
+        });
+    } catch {
+        // offline or misconfigured: local sign-out still proceeds
+    }
 }
 
 function toSession(json: TokenResponse, fallbackEmail: string): Session {
@@ -83,5 +99,7 @@ export async function getAccessToken(): Promise<string | null> {
 }
 
 export async function signOut() {
+    const session = await getSession();
+    if (session) await revokeSession(session);
     await browser.storage.local.remove('session');
 }

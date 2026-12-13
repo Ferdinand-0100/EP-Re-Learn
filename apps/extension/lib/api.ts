@@ -12,11 +12,11 @@ async function call(path: string, token: string, init?: RequestInit) {
     let res: Response;
     try {
         res = await fetch(`${API_BASE}${path}`, {
-        ...init,
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-        },
+            ...init,
+            headers: {
+                Authorization: `Bearer ${token}`,
+                ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+            },
         });
     } catch {
     throw new Error('Tidak bisa terhubung ke server');
