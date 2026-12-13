@@ -1,6 +1,6 @@
 import { CreatePageBody } from '@relearn/shared';
 
-const API_BASE: string = import.meta.env.WXT_API_URL ?? 'http://localhost:3000';
+export const API_BASE: string = import.meta.env.WXT_API_URL ?? 'http://localhost:3000';
 
 export class ApiError extends Error {
     constructor(public status: number, message: string, public code?: string) {
@@ -8,19 +8,15 @@ export class ApiError extends Error {
     }
 }
 
-export async function addPage(token: string, body: CreatePageBody) {
-    const parsed = CreatePageBody.safeParse(body);
-    if (!parsed.success) throw new Error('Data halaman tidak valid');
-
+async function call(path: string, token: string, init?: RequestInit) {
     let res: Response;
     try {
-        res = await fetch(`${API_BASE}/api/pages`, {
-        method: 'POST',
+        res = await fetch(`${API_BASE}${path}`, {
+        ...init,
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(parsed.data),
         });
     } catch {
         throw new Error('Tidak bisa terhubung ke server');
@@ -30,9 +26,24 @@ export async function addPage(token: string, body: CreatePageBody) {
     if (!res.ok) {
         throw new ApiError(
         res.status,
-        json?.error?.message ?? 'Gagal menyimpan halaman',
+        json?.error?.message ?? 'Terjadi kesalahan di server',
         json?.error?.code,
         );
     }
     return json;
+}
+
+export async function addPage(token: string, body: CreatePageBody) {
+    const parsed = CreatePageBody.safeParse(body);
+    if (!parsed.success) throw new Error('Data halaman tidak valid');
+    return call('/api/pages', token, { method: 'POST', body: JSON.stringify(parsed.data) }) as Promise<{
+        id: string;
+        status: string;
+    }>;
+}
+
+export type LookupResult = { saved: false } | { saved: true; id: string; status: string };
+
+export async function lookupPage(token: string, url: string) {
+    return call(`/api/pages/lookup?url=${encodeURIComponent(url)}`, token) as Promise<LookupResult>;
 }

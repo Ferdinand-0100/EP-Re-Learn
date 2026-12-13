@@ -1,46 +1,103 @@
 import { useEffect, useState } from 'react';
 import { MIN_CONTENT_WORDS } from '@relearn/shared';
-import { addPage, ApiError } from '@/lib/api';
+import { addPage, lookupPage, API_BASE, ApiError, type LookupResult } from '@/lib/api';
+import { getAccessToken, getSession, signIn, signOut } from '@/lib/auth';
+import './App.css';
 
-type Status = 'loading' | 'need-token' | 'ready' | 'working' | 'saved' | 'error';
+type View = 'loading' | 'login' | 'ready';
+type Action = 'idle' | 'working' | 'error';
+type Existing = Extract<LookupResult, { saved: true }>;
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: '⏳ Menunggu diproses',
+  generating: '✨ Sedang membuat kuis…',
+  ready: '✅ Kuis siap dikerjakan',
+  failed: '❌ Gagal membuat kuis',
+};
+
+const isSavable = (url?: string): url is string => !!url && /^https?:\/\//i.test(url);
+
+function openPage(path: string) {
+  browser.tabs.create({ url: `${API_BASE}${path}` });
+}
 
 export default function App() {
-  const [status, setStatus] = useState<Status>('loading');
-  const [token, setToken] = useState('');
-  const [tokenInput, setTokenInput] = useState('');
+  const [view, setView] = useState<View>('loading');
+  const [action, setAction] = useState<Action>('idle');
   const [message, setMessage] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [userEmail, setUserEmail] = useState('');
+  const [tabUrl, setTabUrl] = useState<string | undefined>();
+  const [existing, setExisting] = useState<Existing | null>(null);
 
-  useEffect(() => {
-    browser.storage.local.get('token').then((stored) => {
-      if (typeof stored.token === 'string' && stored.token) {
-        setToken(stored.token);
-        setStatus('ready');
-      } else {
-        setStatus('need-token');
-      }
-    });
-  }, []);
-
-  async function saveToken() {
-    const value = tokenInput.trim();
-    if (!value) return;
-    await browser.storage.local.set({ token: value });
-    setToken(value);
-    setTokenInput('');
-    setStatus('ready');
+  async function checkCurrentPage(token: string) {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    const url = tab?.url;
+    setTabUrl(url);
+    if (!isSavable(url)) return;
+    try {
+      const result = await lookupPage(token, url);
+      setExisting(result.saved ? result : null);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) setView('login');
+    }
   }
 
-  async function resetToken() {
-    await browser.storage.local.remove('token');
-    setToken('');
+  async function enter() {
+    const token = await getAccessToken();
+    if (!token) return setView('login');
+    setUserEmail((await getSession())?.email ?? '');
+    setView('ready');
+    await checkCurrentPage(token);
+  }
+
+  useEffect(() => {
+    enter().catch(() => setView('login'));
+  }, []);
+
+  useEffect(() => {
+    if (!existing || !tabUrl) return;
+    if (existing.status !== 'pending' && existing.status !== 'generating') return;
+    const timer = setInterval(async () => {
+      const token = await getAccessToken();
+      if (!token) return;
+      const result = await lookupPage(token, tabUrl).catch(() => null);
+      if (result?.saved) setExisting(result);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [existing, tabUrl]);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setAction('working');
     setMessage('');
-    setStatus('need-token');
+    try {
+      await signIn(email.trim(), password);
+      setPassword('');
+      setAction('idle');
+      await enter();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Gagal masuk');
+      setAction('error');
+    }
+  }
+
+  async function handleLogout() {
+    await signOut();
+    setExisting(null);
+    setMessage('');
+    setAction('idle');
+    setView('login');
   }
 
   async function handleAdd() {
-    setStatus('working');
+    setAction('working');
     setMessage('');
     try {
+      const token = await getAccessToken();
+      if (!token) return setView('login');
+
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id) throw new Error('Tab tidak ditemukan');
 
@@ -52,7 +109,7 @@ export default function App() {
       if (!data) throw new Error('Tidak ada balasan dari halaman');
 
       const words = data.text.trim().split(/\s+/).filter(Boolean).length;
-      await addPage(token, {
+      const result = await addPage(token, {
         url: data.url,
         title: data.title,
         excerpt: data.excerpt,
@@ -61,52 +118,67 @@ export default function App() {
         text: words >= MIN_CONTENT_WORDS ? data.text : undefined,
       });
 
-      setMessage(data.title);
-      setStatus('saved');
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        setMessage('Token tidak valid. Salin ulang token dari halaman Settings.');
+      setExisting({ saved: true, id: result.id, status: result.status });
+      setAction('idle');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        await signOut();
+        setView('login');
+        setMessage('Sesi habis, silakan masuk lagi.');
       } else {
-        setMessage(e instanceof Error ? e.message : 'Terjadi kesalahan');
+        setMessage(err instanceof Error ? err.message : 'Terjadi kesalahan');
       }
-      setStatus('error');
+      setAction('error');
     }
   }
 
   return (
-    <div style={{ width: 300, padding: 16, fontFamily: 'sans-serif' }}>
-      <h3 style={{ marginTop: 0 }}>Re:Learn</h3>
+    <div className="popup">
+      <header className="header">
+        <span className="logo">🐱 Re:Learn</span>
+        {view === 'ready' && (
+          <button className="link" onClick={handleLogout}>Keluar</button>
+        )}
+      </header>
 
-      {status === 'loading' && <p>Memuat…</p>}
+      {view === 'loading' && <p className="muted">Memuat…</p>}
 
-      {status === 'need-token' && (
-        <>
-          <p>Tempel token dari halaman Settings web app:</p>
-          <input
-            value={tokenInput}
-            onChange={(e) => setTokenInput(e.target.value)}
-            placeholder="Token"
-            style={{ width: '100%', boxSizing: 'border-box', marginBottom: 8 }}
-          />
-          <button onClick={saveToken}>Simpan token</button>
-        </>
+      {view === 'login' && (
+        <form onSubmit={handleLogin} className="stack">
+          <p className="muted">Masuk dengan akun Re:Learn kamu.</p>
+          <input type="email" placeholder="Email" value={email}
+            onChange={(e) => setEmail(e.target.value)} required />
+          <input type="password" placeholder="Password" value={password}
+            onChange={(e) => setPassword(e.target.value)} required />
+          <button className="btn" type="submit" disabled={action === 'working'}>
+            {action === 'working' ? 'Masuk…' : 'Masuk'}
+          </button>
+          {message && <p className="error">{message}</p>}
+        </form>
       )}
 
-      {(status === 'ready' || status === 'working' || status === 'saved' || status === 'error') && (
-        <>
-          <button onClick={handleAdd} disabled={status === 'working'}>
-            {status === 'working' ? 'Menyimpan…' : 'Add to library'}
-          </button>
+      {view === 'ready' && (
+        <div className="stack">
+          <p className="muted small">Masuk sebagai {userEmail}</p>
 
-          {status === 'saved' && (
-            <p style={{ color: 'green' }}>✅ Tersimpan: <b>{message}</b></p>
+          {!isSavable(tabUrl) ? (
+            <p className="error">Halaman ini tidak bisa disimpan. Buka artikel di situs web biasa.</p>
+          ) : existing ? (
+            <div className="card">
+              <p className="status">{STATUS_LABEL[existing.status] ?? existing.status}</p>
+              <p className="muted small">Halaman ini sudah ada di library kamu.</p>
+              <button className="btn" onClick={() => openPage(existing.status === 'ready' ? '/quiz' : '/collection')}>
+                {existing.status === 'ready' ? 'Kerjakan kuis' : 'Buka library'}
+              </button>
+            </div>
+          ) : (
+            <button className="btn" onClick={handleAdd} disabled={action === 'working'}>
+              {action === 'working' ? 'Menyimpan…' : 'Add to library'}
+            </button>
           )}
-          {status === 'error' && <p style={{ color: 'red' }}>❌ {message}</p>}
 
-          <p style={{ marginTop: 16 }}>
-            <button onClick={resetToken} style={{ fontSize: 12 }}>Ganti token</button>
-          </p>
-        </>
+          {action === 'error' && message && <p className="error">❌ {message}</p>}
+        </div>
       )}
     </div>
   );

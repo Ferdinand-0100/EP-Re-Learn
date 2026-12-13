@@ -9,7 +9,7 @@ export default defineConfig({
     name: 'Re:Learn',
     description: 'Add the page you are reading to your Re:Learn library',
     permissions: ['activeTab', 'scripting', 'storage'],
-    host_permissions: ['http://localhost:3000/*', 'http://localhost:4000/*'],
+    host_permissions: ['http://localhost:3000/*', 'https://re-learn-chi.vercel.app/*'],
   },
   hooks: {
     'build:manifestGenerated': (_wxt, manifest) => {

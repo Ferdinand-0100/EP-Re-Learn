@@ -1,42 +1,15 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
-}
-
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #54bc4ae0);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
-}
-
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
-}
+.popup { padding: 16px; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.logo { font-size: 20px; font-weight: 800; color: #5b8266; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.muted { margin: 0; color: #a0522d; }
+.small { font-size: 12px; }
+.error { margin: 0; color: #b42318; font-weight: 600; }
+input { height: 38px; padding: 0 14px; border: 2px solid #e98f47; border-radius: 999px; background: #fff; color: #48403a; font: inherit; outline: none; }
+input:focus { box-shadow: 0 0 0 3px rgba(196, 121, 60, 0.35); }
+.btn { height: 40px; border: 0; border-radius: 999px; background: #5b8266; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.btn:hover:not(:disabled) { background: #4a6c54; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.link { border: 0; background: none; color: #c67432; font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: #fde0b6; }
+.status { margin: 0; font-size: 16px; font-weight: 700; }
