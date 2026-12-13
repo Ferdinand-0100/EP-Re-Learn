@@ -28,34 +28,30 @@ const normalize = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim
 const isCorrect = (question: Question, given = "") =>
   [question.answer, ...(question.acceptedAnswers ?? [])].some((a) => normalize(a) === normalize(given));
 
-async function getJson(url: string) {
-  const res = await fetch(url, { cache: "no-store" });
+type DueItem = {
+  questionId: string;
+  due: string;
+  state: number;
+  question: Question | null;
+};
+
+async function loadQuestions(): Promise<Question[]> {
+  const res = await fetch(`/api/reviews/due?limit=${QUIZ_SIZE}`, { cache: "no-store" });
   if (!res.ok) throw new Error();
-  return res.json();
-}
+  const data: { items: DueItem[] } = await res.json();
 
-async function loadQuestions() {
-  const list = await getJson("/api/pages?status=ready&limit=50");
-  const pages = shuffle<{ id: string }>(list.items).slice(0, QUIZ_SIZE);
-  const groups = await Promise.all(
-    pages.map(async (page) => {
-      const data = await getJson(`/api/pages/${page.id}`);
-      return shuffle<Question>(data.questions);
-    }),
-  );
+  // Drop items where the question relation is null (deleted) or short_answer
+  // (string-equality grading is too strict for open-ended answers).
+  const questions = data.items
+    .map((item) => item.question)
+    .filter((q): q is Question => q !== null && q.type !== "short_answer")
+    .slice(0, QUIZ_SIZE);
 
-  const picked: Question[] = [];
-  for (const type of ["mcq", "cloze"]) {
-    const queues = groups.map((group) => group.filter((q) => q.type === type));
-    while (picked.length < QUIZ_SIZE && queues.some((queue) => queue.length > 0)) {
-      for (const queue of queues) {
-        const next = queue.shift();
-        if (next && picked.length < QUIZ_SIZE) picked.push(next);
-      }
-    }
-  }
-
-  return shuffle(picked).map((q) => ({ ...q, options: q.options ? shuffle(q.options) : null }));
+  // Shuffle MCQ options so the correct answer isn't always in the same position.
+  return questions.map((q) => ({
+    ...q,
+    options: q.options ? shuffle(q.options) : null,
+  }));
 }
 
 const buttonClass =
@@ -120,7 +116,7 @@ export default function QuizClient() {
     try {
       const next = await loadQuestions();
       if (next.length === 0) {
-        setMessage("Belum ada soal. Simpan halaman dulu, terus tunggu statusnya Siap di Collection.");
+        setMessage("Belum ada soal yang perlu diulang sekarang. Simpan halaman lewat ekstensi, lalu tunggu statusnya Siap di Collection.");
         setScreen("start");
         return;
       }
@@ -143,18 +139,20 @@ export default function QuizClient() {
   }
 
   async function saveResults() {
-    for (const [i, q] of questions.entries()) {
-      const res = await fetch("/api/reviews", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          questionId: q.id,
-          answerGiven: answers[i],
-          rating: isCorrect(q, answers[i]) ? 3 : 1,
-        }),
-      }).catch(() => null);
-      if (!res?.ok) setMessage("Sebagian hasil gagal disimpan.");
-    }
+    const results = await Promise.all(
+      questions.map((q, i) =>
+        fetch("/api/reviews", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            questionId: q.id,
+            answerGiven: answers[i],
+            rating: isCorrect(q, answers[i]) ? 3 : 1,
+          }),
+        }).catch(() => null),
+      ),
+    );
+    if (results.some((r) => !r?.ok)) setMessage("Sebagian hasil gagal disimpan.");
   }
 
   function goNext() {
@@ -184,10 +182,10 @@ export default function QuizClient() {
           <div className="absolute left-[8.9cqw] top-[91cqh] size-[25cqh] rounded-full bg-[#D6C1A9]" />
           <div className="absolute inset-x-0 top-[27cqh] flex flex-col items-center">
             <h1 className="w-[62cqw] text-center text-[length:7.6cqh] font-extrabold leading-[1.45] text-[#C4793C]">
-              Pertanyaan akan dibuat berdasarkan history domain yang telah kamu simpan
+              Ulang soal yang sudah waktunya untuk diulang
             </h1>
             <button onClick={start} className={`mt-[7cqh] ${buttonClass}`}>
-              {loading ? "MEMUAT..." : "START QUIZ"}
+              {loading ? "MEMUAT..." : "MULAI REVIEW"}
             </button>
             <p role="status" className="mt-[2cqh] w-[50cqw] text-center text-[length:2.2cqh] font-bold text-red-700">
               {message}
