@@ -1,13 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 
 interface Props {
   email: string;
+  username: string;
+  avatarUrl: string | null;
   token: string;
 }
 
-export default function SettingsClient({ email, token }: Props) {
+const labelClass =
+  "mb-[0.5cqh] ml-[2cqh] block text-[length:2.2cqh] font-bold leading-tight text-[#48403A]";
+
+const fieldClass =
+  "h-[6cqh] w-full cursor-default rounded-full bg-[#FFE0B8] px-[2.4cqh] text-[length:2.8cqh] font-bold text-[#736049] shadow-[0_2px_4px_rgba(0,0,0,0.15)] outline-none";
+
+export default function SettingsClient({
+  email,
+  username,
+  avatarUrl,
+  token,
+}: Props) {
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
@@ -22,75 +36,131 @@ export default function SettingsClient({ email, token }: Props) {
     : token.slice(0, 8) + "•".repeat(24) + token.slice(-8);
 
   return (
-    <div className="flex h-full flex-col gap-[3cqh] p-[4cqh]">
-      {/* Header */}
-      <h1 className="text-[length:5cqh] font-extrabold leading-tight text-[#C4793C]">
-        Settings
-      </h1>
+    <div className="flex h-full">
+      {/* ── Sidebar: foto + logout ───────────────────────── */}
+      <aside className="flex w-[21cqw] shrink-0 flex-col items-center bg-[#FFDD98] pt-[9cqh]">
+        <div className="size-[26cqh] overflow-hidden rounded-full border-[0.6cqh] border-white bg-[#FFE3BA] shadow-md">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={avatarUrl ?? "/Cat_1.png"}
+            alt="Foto profil"
+            className="size-full object-cover"
+          />
+        </div>
 
-      {/* Account */}
-      <section className="rounded-[2cqh] bg-[#FFE3BA] p-[2.5cqh] shadow-sm">
-        <h2 className="mb-[1cqh] text-[length:2.6cqh] font-extrabold text-[#48403A]">
-          Account
-        </h2>
-        <p className="text-[length:2.2cqh] text-[#48403A]">
-          Signed in as{" "}
-          <span className="font-bold">{email}</span>
-        </p>
-        <form action="/auth/logout" method="POST" className="mt-[2cqh]">
+        <form action="/auth/logout" method="POST" className="mt-[3.5cqh]">
           <button
             type="submit"
-            className="rounded-full border-[0.3cqh] border-[#C4793C] px-[3cqh] py-[1cqh] text-[length:2.2cqh] font-bold text-[#C4793C] transition hover:bg-[#FFC773]"
+            className="h-[5.4cqh] w-[24cqh] rounded-full bg-[#FFF09A] text-[length:2.4cqh] font-bold text-[#48403A] shadow-md transition hover:scale-105"
           >
             Log Out
           </button>
         </form>
-      </section>
+      </aside>
 
-      {/* Extension token */}
-      <section className="rounded-[2cqh] bg-[#FFE3BA] p-[2.5cqh] shadow-sm">
-        <h2 className="mb-[0.5cqh] text-[length:2.6cqh] font-extrabold text-[#48403A]">
-          Browser Extension Token
-        </h2>
-        <p className="mb-[2cqh] text-[length:2cqh] text-[#736049]">
-          Copy this token and paste it into the Re:Learn extension popup once.
-          Keep it private — it grants access to your account.
-        </p>
+      {/* ── Isi: info akun + token ───────────────────────── */}
+      <div className="relative min-w-0 flex-1 overflow-hidden">
+        {/* Kucing dekorasi (di belakang konten, terpotong rapi di tepi) */}
+        <Image
+          src="/Cat_2.png"
+          alt=""
+          width={818}
+          height={750}
+          unoptimized
+          className="pointer-events-none absolute -bottom-[2cqh] right-[1cqh] z-0 h-auto w-[30cqh]"
+        />
 
-        <div className="flex items-center gap-[1.5cqh] rounded-[1.5cqh] bg-white px-[2cqh] py-[1.2cqh] shadow-inner">
-          <code className="flex-1 break-all font-mono text-[length:1.6cqh] text-[#48403A] select-all">
-            {displayToken}
-          </code>
-          <button
-            onClick={() => setRevealed((r) => !r)}
-            className="shrink-0 rounded-full px-[1.5cqh] py-[0.5cqh] text-[length:1.8cqh] font-bold text-[#C4793C] hover:bg-[#FFE3BA]"
-            aria-label={revealed ? "Hide token" : "Show token"}
-          >
-            {revealed ? "Hide" : "Show"}
-          </button>
+        <div className="relative z-10 flex h-full flex-col gap-[1.6cqh] overflow-y-auto overflow-x-hidden px-[5cqh] py-[3cqh]">
+          <h1 className="text-[length:5.8cqh] font-extrabold leading-none text-[#C17A3E] drop-shadow-md">
+            Profile Account
+          </h1>
+
+          <div>
+            <label htmlFor="username" className={labelClass}>
+              Username
+            </label>
+            <input
+              id="username"
+              value={username}
+              readOnly
+              tabIndex={-1}
+              className={fieldClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="email" className={labelClass}>
+              E-mail
+            </label>
+            <input
+              id="email"
+              value={email}
+              readOnly
+              tabIndex={-1}
+              className={fieldClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className={labelClass}>
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              value="**********"
+              readOnly
+              tabIndex={-1}
+              className={fieldClass}
+            />
+          </div>
+
+          {/* Token ekstensi */}
+          <section className="mt-[1cqh] max-w-[78cqh] rounded-[2cqh] bg-[#FFE3BA] p-[1.8cqh] shadow-sm">
+            <h2 className="text-[length:2.3cqh] font-extrabold leading-tight text-[#48403A]">
+              Browser Extension Token
+            </h2>
+            <p className="mb-[1cqh] mt-[0.4cqh] text-[length:1.6cqh] leading-snug text-[#736049]">
+              Copy token ini lalu tempel di popup ekstensi Re:Learn sekali saja.
+              Jaga kerahasiaannya, token ini memberi akses ke akunmu.
+            </p>
+
+            <div className="flex items-center gap-[1.5cqh] rounded-[1.4cqh] bg-white px-[1.8cqh] py-[0.8cqh] shadow-inner">
+              <code className="min-w-0 flex-1 break-all font-mono text-[length:1.4cqh] leading-snug text-[#48403A] select-all">
+                {displayToken}
+              </code>
+              <button
+                type="button"
+                onClick={() => setRevealed((r) => !r)}
+                className="shrink-0 rounded-full px-[1.3cqh] py-[0.4cqh] text-[length:1.6cqh] font-bold text-[#C17A3E] hover:bg-[#FFE3BA]"
+                aria-label={revealed ? "Sembunyikan token" : "Tampilkan token"}
+              >
+                {revealed ? "Hide" : "Show"}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="mt-[1.2cqh] h-[5cqh] w-[28cqh] rounded-full border-[0.45cqh] border-[#C17A3E] bg-[#FFC773] text-[length:2.1cqh] font-bold text-[#C17A3E] shadow-md transition hover:scale-105"
+            >
+              {copied ? "✅ Copied!" : "Copy Token"}
+            </button>
+
+            <details className="mt-[1.2cqh]">
+              <summary className="cursor-pointer text-[length:1.6cqh] font-bold leading-tight text-[#C17A3E]">
+                How to use
+              </summary>
+              <ol className="mt-[0.8cqh] list-decimal pl-[2.4cqh] text-[length:1.6cqh] leading-snug text-[#48403A]">
+                <li>Install ekstensi Re:Learn di Chrome.</li>
+                <li>Klik ikon ekstensi, nanti diminta token.</li>
+                <li>Tempel token di atas lalu klik &ldquo;Simpan token&rdquo;.</li>
+                <li>Buka artikel apa saja lalu klik &ldquo;Add to library&rdquo;.</li>
+              </ol>
+            </details>
+          </section>
         </div>
-
-        <button
-          onClick={handleCopy}
-          className="mt-[2cqh] h-[7cqh] w-[36cqh] rounded-full border-[0.5cqh] border-[#C4793C] bg-[#FFC773] text-[length:2.6cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105"
-        >
-          {copied ? "✅ Copied!" : "Copy Token"}
-        </button>
-
-        <details className="mt-[2cqh]">
-          <summary className="cursor-pointer text-[length:1.9cqh] font-bold text-[#C4793C]">
-            How to use
-          </summary>
-          <ol className="mt-[1cqh] list-decimal pl-[2.5cqh] text-[length:1.9cqh] text-[#48403A]">
-            <li>Install the Re:Learn extension in Chrome.</li>
-            <li>Click the extension icon — it will ask for a token.</li>
-            <li>Paste the token above and click &ldquo;Simpan token&rdquo;.</li>
-            <li>
-              Navigate to any article and click &ldquo;Add to library&rdquo;.
-            </li>
-          </ol>
-        </details>
-      </section>
+      </div>
     </div>
   );
 }
