@@ -105,13 +105,15 @@ create policy generation_runs_own_rows on public.generation_runs for all using (
 -- ===== migration 3: shared KV store for LLM rate limiting =====
 
 create table if not exists public.kv_store (
-  key        text primary key,
-  value      text not null,
+  key        text    primary key,
+  value      bigint  not null,  -- bigint so numeric comparison is always correct
   updated_at timestamptz not null default now()
 );
 
+alter table public.kv_store disable row level security;
+
 insert into public.kv_store (key, value)
-  values ('llm_last_call_at', '0')
+  values ('llm_last_call_at', 0)
   on conflict (key) do nothing;
 
 grant select, insert, update on table public.kv_store to service_role;

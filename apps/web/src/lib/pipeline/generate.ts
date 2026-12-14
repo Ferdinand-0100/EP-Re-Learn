@@ -226,14 +226,13 @@ const RATE_LIMIT_KEY = 'llm_last_call_at';
 async function claimCallSlot(): Promise<boolean> {
   const admin = createAdminClient();
   const nowMs = Date.now();
-  const cutoff = String(nowMs - CALL_SPACING_MS);
+  const cutoff = nowMs - CALL_SPACING_MS;
 
-  // Cast stored text to bigint for numeric comparison.
   const { error, data } = await admin
     .from('kv_store')
-    .update({ value: String(nowMs), updated_at: new Date().toISOString() })
+    .update({ value: nowMs, updated_at: new Date().toISOString() })
     .eq('key', RATE_LIMIT_KEY)
-    .lte('value', cutoff) // only update if old enough
+    .lte('value', cutoff)
     .select('key');
 
   if (error) {
