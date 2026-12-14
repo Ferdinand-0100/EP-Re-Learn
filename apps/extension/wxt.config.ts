@@ -4,7 +4,9 @@ import { defineConfig } from 'wxt';
 // supaya host_permissions ikut nilai WXT_API_URL / WXT_SUPABASE_URL.
 const proc = (globalThis as any).process;
 const isProductionBuild = proc.argv.some((arg: string) => arg === 'build' || arg === 'zip');
-for (const file of isProductionBuild ? ['.env.production', '.env'] : ['.env']) {
+for (const file of isProductionBuild
+  ? ['.env.production', '.env']
+  : ['.env.local', '.env']) {
   try {
     proc.loadEnvFile(file);
   } catch {

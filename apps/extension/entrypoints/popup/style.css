@@ -1,6 +1,7 @@
 body {
   margin: 0;
   width: 320px;
+  min-height: 160px;
   background: #f7f7f2;
   color: #8a4a18;
   font-family: 'Baloo 2', ui-rounded, 'Segoe UI', system-ui, sans-serif;
