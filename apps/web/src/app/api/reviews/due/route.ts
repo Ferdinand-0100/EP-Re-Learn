@@ -13,33 +13,34 @@ export async function GET(req: Request) {
 
   const admin = createAdminClient();
 
-  const { data: profile } = await admin
-    .from('profiles')
-    .select('daily_new_limit')
-    .eq('user_id', user.id)
-    .maybeSingle();
+  const [{ data: profile }, { data: due }, { data: fresh }] = await Promise.all([
+    admin
+      .from('profiles')
+      .select('daily_new_limit')
+      .eq('user_id', user.id)
+      .maybeSingle(),
+    admin
+      .from('review_states')
+      .select(
+        'question_id, due, state, question:questions(id, page_id, type, prompt, options, answer, accepted_answers, explanation, source_snippet)',
+      )
+      .eq('user_id', user.id)
+      .neq('state', 0)
+      .lte('due', new Date().toISOString())
+      .order('due', { ascending: true })
+      .limit(limit),
+    admin
+      .from('review_states')
+      .select(
+        'question_id, due, state, question:questions(id, page_id, type, prompt, options, answer, accepted_answers, explanation, source_snippet)',
+      )
+      .eq('user_id', user.id)
+      .eq('state', 0)
+      .order('due', { ascending: true })
+      .limit(limit), // trimmed to newLimit below after profile resolves
+  ]);
+
   const newLimit = Math.min(limit, profile?.daily_new_limit ?? 20);
-
-  const { data: due } = await admin
-    .from('review_states')
-    .select(
-      'question_id, due, state, question:questions(id, page_id, type, prompt, options, answer, accepted_answers, explanation, source_snippet)',
-    )
-    .eq('user_id', user.id)
-    .neq('state', 0)
-    .lte('due', new Date().toISOString())
-    .order('due', { ascending: true })
-    .limit(limit);
-
-  const { data: fresh } = await admin
-    .from('review_states')
-    .select(
-      'question_id, due, state, question:questions(id, page_id, type, prompt, options, answer, accepted_answers, explanation, source_snippet)',
-    )
-    .eq('user_id', user.id)
-    .eq('state', 0)
-    .order('due', { ascending: true })
-    .limit(newLimit);
 
 type ReviewRow = {
   question_id: string;
@@ -81,6 +82,6 @@ type ReviewRow = {
   };
 
   return NextResponse.json({
-    items: [...(due ?? []), ...(fresh ?? [])].map((row) => shape(row)),
+    items: [...(due ?? []), ...(fresh ?? []).slice(0, newLimit)].map((row) => shape(row)),
   });
 }
