@@ -4,7 +4,6 @@ import {
   createContext,
   useContext,
   useState,
-  useEffect,
   useCallback,
   type ReactNode,
 } from "react";
@@ -198,13 +197,13 @@ const LangContext = createContext<LangContextValue>({
 });
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
-
-  // Hydrate from localStorage once on mount
-  useEffect(() => {
+  // Initialise from localStorage lazily — avoids a synchronous setState in an
+  // effect and prevents the flash of the wrong language on first render.
+  const [lang, setLangState] = useState<Lang>(() => {
+    if (typeof window === "undefined") return "en";
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === "id" || stored === "en") setLangState(stored);
-  }, []);
+    return stored === "id" ? "id" : "en";
+  });
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);

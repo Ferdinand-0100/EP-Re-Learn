@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import NavbarServer from "@/components/NavbarServer";
 import LandingCopy from "@/components/LandingCopy";
 import { createClient } from "@/lib/supabase/server";
