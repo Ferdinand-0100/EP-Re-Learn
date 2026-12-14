@@ -1,6 +1,5 @@
 import {
   GeneratedQuestion,
-  GeneratedQuiz,
   CHUNK_SIZE_WORDS,
   MIN_QUESTIONS,
 } from '@relearn/shared';

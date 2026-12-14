@@ -190,10 +190,10 @@ type LangContextValue = {
 const LangContext = createContext<LangContextValue>({
   lang: "en",
   setLang: () => {},
-  tx: (key) => {
+  tx: ((key: TranslationKey) => {
     const val = t[key]["en"];
     return typeof val === "function" ? "" : val;
-  },
+  }) as LangContextValue["tx"],
 });
 
 export function LangProvider({ children }: { children: ReactNode }) {
