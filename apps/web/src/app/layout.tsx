@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { LangProvider } from '@/lib/i18n';
 
 export const metadata: Metadata = {
   title: 'Re:Learn',
@@ -13,7 +14,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="h-full">
-      <body className="h-full min-h-screen bg-[#e8e0d0]">{children}</body>
+      <body className="h-full min-h-screen bg-[#e8e0d0]">
+        <LangProvider>{children}</LangProvider>
+      </body>
     </html>
   );
 }

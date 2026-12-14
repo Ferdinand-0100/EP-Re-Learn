@@ -5,27 +5,34 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useLang, type Lang } from "@/lib/i18n";
 
 interface NavbarProps {
   isLoggedIn?: boolean;
-  /**
-   * Foto profil. Kalau tidak diisi (undefined) dan user sudah login,
-   * navbar mengambilnya sendiri dari session — jadi halaman yang masih
-   * memakai <Navbar isLoggedIn={true} /> tetap menampilkan foto yang benar.
-   */
   avatarUrl?: string | null;
+}
+
+function LangToggle() {
+  const { lang, setLang } = useLang();
+
+  return (
+    <button
+      onClick={() => setLang(lang === "en" ? "id" : "en")}
+      aria-label={lang === "en" ? "Switch to Bahasa Indonesia" : "Switch to English"}
+      className="flex h-8 items-center rounded-full border border-white/40 bg-white/15 px-3 text-sm font-bold text-white transition hover:bg-white/25"
+    >
+      {lang === "en" ? "ID" : "EN"}
+    </button>
+  );
 }
 
 export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
   const pathname = usePathname();
+  const { tx } = useLang();
 
-  // undefined = belum ada override dari browser, pakai nilai dari server
-  const [clientAvatar, setClientAvatar] = useState<string | null | undefined>(
-    undefined,
-  );
+  const [clientAvatar, setClientAvatar] = useState<string | null | undefined>(undefined);
   const avatar = clientAvatar !== undefined ? clientAvatar : (avatarUrl ?? null);
 
-  // Ambil foto dari session kalau server tidak mengirimkannya
   useEffect(() => {
     if (!isLoggedIn || avatarUrl !== undefined) return;
     let cancelled = false;
@@ -36,12 +43,9 @@ export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
         const url = data.user?.user_metadata?.avatar_url;
         setClientAvatar(typeof url === "string" ? url : null);
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [isLoggedIn, avatarUrl]);
 
-  // Update langsung setelah foto diganti di halaman profil
   useEffect(() => {
     function onUpdate(e: Event) {
       const detail = (e as CustomEvent<{ avatarUrl: string | null }>).detail;
@@ -51,10 +55,10 @@ export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
     return () => window.removeEventListener("relearn:profile-updated", onUpdate);
   }, []);
 
-  const navItems = [
-    { label: "Home", href: "/" },
-    { label: "Quiz", href: "/quiz" },
-    { label: "Collection", href: "/collection" },
+  const navItems: { labelKey: "navHome" | "navQuiz" | "navCollection"; href: string }[] = [
+    { labelKey: "navHome", href: "/" },
+    { labelKey: "navQuiz", href: "/quiz" },
+    { labelKey: "navCollection", href: "/collection" },
   ];
 
   return (
@@ -62,18 +66,14 @@ export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
       <nav className="flex h-20 w-full max-w-[1400px] items-center justify-between rounded-b-[40px] bg-[#5B8266] px-14 shadow-lg">
 
         {/* Logo */}
-        <Link
-          href="/"
-          className="text-5xl font-extrabold text-white tracking-wide"
-        >
+        <Link href="/" className="text-5xl font-extrabold text-white tracking-wide">
           Re:Learn
         </Link>
 
         {/* Menu */}
-        <div className="flex items-center gap-16 text-2xl font-bold">
+        <div className="flex items-center gap-10 text-2xl font-bold">
           {navItems.map((item) => {
             const active = pathname === item.href;
-
             return (
               <Link
                 key={item.href}
@@ -84,10 +84,12 @@ export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
                     : "text-white hover:text-[#FDE047]"
                 }`}
               >
-                {item.label}
+                {tx(item.labelKey)}
               </Link>
             );
           })}
+
+          <LangToggle />
 
           {isLoggedIn ? (
             <Link href="/settings" aria-label="Profile">
@@ -98,18 +100,9 @@ export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
               >
                 {avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={avatar}
-                    alt="Profile"
-                    className="absolute inset-0 h-full w-full object-cover"
-                  />
+                  <img src={avatar} alt="Profile" className="absolute inset-0 h-full w-full object-cover" />
                 ) : (
-                  <Image
-                    src="/Cat_1.png"
-                    alt="Profile"
-                    fill
-                    className="object-cover"
-                  />
+                  <Image src="/Cat_1.png" alt="Profile" fill className="object-cover" />
                 )}
               </div>
             </Link>
@@ -122,7 +115,7 @@ export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
                   : "text-white hover:text-[#FDE047]"
               }`}
             >
-              Log In
+              {tx("navLogIn")}
             </Link>
           )}
         </div>

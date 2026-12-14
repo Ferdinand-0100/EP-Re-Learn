@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import NavbarServer from "@/components/NavbarServer";
+import LandingCopy from "@/components/LandingCopy";
 import { createClient } from "@/lib/supabase/server";
 
 function Star({ className }: { className: string }) {
@@ -37,7 +38,7 @@ export default async function HomePage() {
 
         <Image
           src="/Cat_1.png"
-          alt="Kucing Re:Learn"
+          alt=""
           width={640}
           height={608}
           priority
@@ -53,24 +54,7 @@ export default async function HomePage() {
         <Star className="left-[93.1cqw] top-[42.22cqh] size-[8.53cqh] rotate-12" />
         <Star className="left-[77.9cqh] top-[80.6cqh] size-[8.18cqh] -rotate-12" />
 
-        <div className="absolute left-[46cqw] top-[14.08cqh] flex h-[80.46cqh] w-[43cqw] flex-col justify-center">
-          <h1 className="text-[length:5cqh] font-extrabold leading-[1.4] text-[#C17A3E]">
-            Re:Learn adalah aplikasi yang membantu kamu belajar kembali dari
-            website yang sudah pernah kamu baca.
-          </h1>
-
-          <p className="mt-[3cqh] text-[length:2.5cqh] leading-[1.7] text-[#8C6A4D]">
-            Simpan domain yang kamu baca, lalu ubah menjadi quiz interaktif agar
-            materi lebih mudah diingat.
-          </p>
-
-          <Link
-            href={user ? "/quiz" : "/login"}
-            className="mt-[5cqh] flex h-[9cqh] w-[40cqh] items-center justify-center rounded-full border-[0.6cqh] border-[#C17A3E] bg-[#FFC773] text-[length:4cqh] font-bold text-[#C17A3E] shadow-md transition hover:scale-105"
-          >
-            Start Now
-          </Link>
-        </div>
+        <LandingCopy isLoggedIn={!!user} />
       </main>
     </div>
   );
