@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import PasswordInput from "@/components/PasswordInput";
 import { login } from "./actions";
 
 interface Props {
@@ -66,11 +67,9 @@ export default async function LoginPage({ searchParams }: Props) {
                 required
                 className={fieldClass}
               />
-              <input
-                name="password"
-                type="password"
-                placeholder="Password"
+              <PasswordInput
                 required
+                autoComplete="current-password"
                 className={fieldClass}
               />
             </div>

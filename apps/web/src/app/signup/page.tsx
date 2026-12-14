@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import PasswordInput from "@/components/PasswordInput";
 import { signup } from "./actions";
 
 interface Props {
@@ -72,6 +73,7 @@ export default async function SignupPage({ searchParams }: Props) {
                   <input
                     name="username"
                     type="text"
+                    autoComplete="nickname"
                     placeholder="Username"
                     required
                     className={fieldClass}
@@ -83,12 +85,10 @@ export default async function SignupPage({ searchParams }: Props) {
                     required
                     className={fieldClass}
                   />
-                  <input
-                    name="password"
-                    type="password"
-                    placeholder="Password"
+                  <PasswordInput
                     required
                     minLength={8}
+                    autoComplete="new-password"
                     className={fieldClass}
                   />
                 </div>
