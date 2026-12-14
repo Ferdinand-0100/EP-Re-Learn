@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Navbar from "@/components/Navbar";
 
 type Page = {
@@ -46,29 +46,44 @@ export default function CollectionPage() {
   const [newLink, setNewLink] = useState("");
   const [message, setMessage] = useState("");
 
-  const load = useCallback(async () => {
-    try {
-      setPages(await fetchPages());
-    } catch {
-      setMessage("Gagal mengambil data. Coba refresh atau login ulang.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // loadRef lets event listeners and intervals always call the latest
+  // load function without being listed as effect dependencies.
+  const loadRef = useRef<() => void>(() => {});
 
   const busy = pages.some((page) => ["pending", "extracting", "generating"].includes(page.status));
 
+  // Initial load + window focus refresh.
   useEffect(() => {
-    load();
-    window.addEventListener("focus", load);
-    return () => window.removeEventListener("focus", load);
-  }, [load]);
+    let cancelled = false;
 
+    async function load() {
+      try {
+        const data = await fetchPages();
+        if (!cancelled) setPages(data);
+      } catch {
+        if (!cancelled) setMessage("Gagal mengambil data. Coba refresh atau login ulang.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadRef.current = load;
+    load();
+
+    const onFocus = () => loadRef.current();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []); // runs once on mount
+
+  // Poll while any page is still processing.
   useEffect(() => {
     if (!busy) return;
-    const timer = setInterval(load, 5000);
+    const timer = setInterval(() => loadRef.current(), 5000);
     return () => clearInterval(timer);
-  }, [busy, load]);
+  }, [busy]);
 
   const domains = ["Semua", ...Array.from(new Set(pages.map((page) => domainOf(page.url))))];
   const shown = pages.filter(
@@ -104,7 +119,7 @@ export default function CollectionPage() {
       setNewLink("");
       setSearch("");
       setDomain("Semua");
-      await load();
+      loadRef.current();
     } catch {
       setMessage("Link gagal disimpan.");
     } finally {
