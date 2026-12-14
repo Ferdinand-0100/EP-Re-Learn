@@ -21,6 +21,19 @@
   --color-dot-yellow: #f6e05e;
   --color-dot-pink: #f0a0a0;
   --color-dot-green: #b2dfc0;
+
+  --animate-shimmer: shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes page-progress {
+  0%   { width: 0%; opacity: 1; }
+  60%  { width: 85%; opacity: 1; }
+  100% { width: 100%; opacity: 0; }
 }
 
 * {

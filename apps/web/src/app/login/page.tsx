@@ -1,18 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import PasswordInput from "@/components/PasswordInput";
-import { login } from "./actions";
+import LoginForm from "./LoginForm";
 
 interface Props {
   searchParams: Promise<{ error?: string }>;
 }
-
-const fieldClass =
-  "h-[8cqh] w-full rounded-full bg-[#FFE3BB] px-[2.7cqh] text-[length:3cqh] font-bold text-[#736049] placeholder-[#736049] shadow-[inset_0_3px_3px_rgba(0,0,0,0.2),0_3px_4px_rgba(0,0,0,0.15)] outline-none focus:ring-4 focus:ring-[#C17A3E]/40";
-
-const titleClass =
-  "text-center text-[length:8cqh] font-extrabold uppercase leading-[1.1] text-[#C17A3E] drop-shadow-md";
 
 function Star({ className }: { className: string }) {
   return (
@@ -49,46 +41,7 @@ export default async function LoginPage({ searchParams }: Props) {
         <Star className="left-[3.65cqw] top-[17cqh] size-[9cqh] -rotate-12" />
         <Star className="left-[89.4cqw] top-[44.6cqh] size-[6.3cqh] rotate-12" />
 
-        <div className="absolute inset-x-0 top-[27.6cqh] flex flex-col items-center">
-          <h1 className={`mb-[7.3cqh] ${titleClass}`}>Let&apos;s Get Started</h1>
-
-          {params.error && (
-            <p className="-mt-[5cqh] mb-[1cqh] rounded-full bg-red-100 px-6 py-1 text-[length:1.8cqh] text-red-700">
-              {params.error}
-            </p>
-          )}
-
-          <form className="flex w-[50.4cqw] flex-col items-center">
-            <div className="flex w-full flex-col gap-[4.7cqh]">
-              <input
-                name="email"
-                type="email"
-                placeholder="E-mail"
-                required
-                className={fieldClass}
-              />
-              <PasswordInput
-                required
-                autoComplete="current-password"
-                className={fieldClass}
-              />
-            </div>
-
-            <button
-              formAction={login}
-              className="mt-[5.4cqh] h-[8.2cqh] w-[43cqh] shrink-0 rounded-full border-[0.65cqh] border-[#C17A3E] bg-[#FFC773] text-[length:3.7cqh] font-bold text-[#C17A3E] shadow-md transition hover:scale-105"
-            >
-              Log In
-            </button>
-
-            <p className="mt-[1.8cqh] text-[length:2.2cqh] font-bold text-[#736049]">
-              Don&apos;t have an Account?{" "}
-              <Link href="/signup" className="text-[#C17A3E] hover:underline">
-                Sign Up
-              </Link>
-            </p>
-          </form>
-        </div>
+        <LoginForm error={params.error} />
 
         <Image
           src="/Cat_1.png"
