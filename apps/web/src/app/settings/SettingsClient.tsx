@@ -7,7 +7,6 @@ interface Props {
   email: string;
   username: string;
   avatarUrl: string | null;
-  token: string;
 }
 
 const labelClass =
@@ -20,20 +19,45 @@ export default function SettingsClient({
   email,
   username,
   avatarUrl,
-  token,
 }: Props) {
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const [tokenError, setTokenError] = useState(false);
+
+  async function fetchToken(): Promise<string | null> {
+    if (token) return token;
+    try {
+      const res = await fetch('/api/token');
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setToken(data.token);
+      return data.token as string;
+    } catch {
+      setTokenError(true);
+      return null;
+    }
+  }
+
+  async function handleReveal() {
+    if (!revealed) await fetchToken();
+    setRevealed((r) => !r);
+  }
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(token);
+    const t = await fetchToken();
+    if (!t) return;
+    await navigator.clipboard.writeText(t);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   }
 
-  const displayToken = revealed
+  const placeholder = "••••••••" + "•".repeat(24) + "••••••••";
+  const displayToken = revealed && token
     ? token
-    : token.slice(0, 8) + "•".repeat(24) + token.slice(-8);
+    : token
+      ? token.slice(0, 8) + "•".repeat(24) + token.slice(-8)
+      : placeholder;
 
   return (
     <div className="flex h-full">
@@ -131,13 +155,19 @@ export default function SettingsClient({
               </code>
               <button
                 type="button"
-                onClick={() => setRevealed((r) => !r)}
+                onClick={handleReveal}
                 className="shrink-0 rounded-full px-[1.3cqh] py-[0.4cqh] text-[length:1.6cqh] font-bold text-[#C17A3E] hover:bg-[#FFE3BA]"
                 aria-label={revealed ? "Sembunyikan token" : "Tampilkan token"}
               >
                 {revealed ? "Hide" : "Show"}
               </button>
             </div>
+
+            {tokenError && (
+              <p className="mt-[0.6cqh] text-[length:1.5cqh] text-red-600">
+                Gagal mengambil token. Coba refresh halaman.
+              </p>
+            )}
 
             <button
               type="button"

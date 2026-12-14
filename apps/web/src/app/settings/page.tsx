@@ -11,10 +11,6 @@ export default async function SettingsPage() {
 
   if (!user) redirect("/login?next=/settings");
 
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const email = user.email ?? "";
   const pick = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
@@ -37,7 +33,6 @@ export default async function SettingsPage() {
             email={email}
             username={username}
             avatarUrl={avatarUrl}
-            token={session?.access_token ?? ""}
           />
         </section>
       </main>
