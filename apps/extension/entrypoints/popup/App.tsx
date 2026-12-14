@@ -10,6 +10,7 @@ type Existing = Extract<LookupResult, { saved: true }>;
 
 const STATUS_LABEL: Record<string, string> = {
   pending: '⏳ Menunggu diproses',
+  extracting: '🔍 Membaca halaman…',
   generating: '✨ Sedang membuat kuis…',
   ready: '✅ Kuis siap dikerjakan',
   failed: '❌ Gagal membuat kuis',
@@ -76,7 +77,7 @@ export default function App() {
   // selama kuis dibuat, cek status tiap 3 detik
   useEffect(() => {
     if (!existing || !tabUrl) return;
-    if (existing.status !== 'pending' && existing.status !== 'generating') return;
+    if (existing.status !== 'pending' && existing.status !== 'extracting' && existing.status !== 'generating') return;
     const timer = setInterval(async () => {
       const token = await getAccessToken();
       if (!token) return;
@@ -183,6 +184,12 @@ export default function App() {
             {action === 'working' ? 'Masuk…' : 'Masuk'}
           </button>
           {message && <p className="error">{message}</p>}
+          <p className="muted small" style={{ textAlign: 'center' }}>
+            Belum punya akun?{' '}
+            <button type="button" className="link" onClick={() => openPage('/signup')}>
+              Daftar di sini
+            </button>
+          </p>
         </form>
       )}
 
