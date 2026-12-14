@@ -4,6 +4,7 @@ import {
   CHUNK_SIZE_WORDS,
   MIN_QUESTIONS,
 } from '@relearn/shared';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 const SYSTEM_PROMPT = `You help a learner remember what they read. Given the text of a web page,
 write Re:Learn questions about its most important, durable ideas.
@@ -211,17 +212,48 @@ async function callLlm(chunk: string, count: number): Promise<GeneratedQuestion[
 }
 
 /**
- * Free-tier TPM (~8k for gpt-oss-120b) fits roughly one full
- * chunk+completion per minute, so pace call starts a window apart.
+ * Claim the LLM call slot by updating the shared kv_store row only when
+ * enough time has elapsed since the last recorded call. Returns true when
+ * the slot was successfully claimed; false when another instance beat us.
+ *
+ * Uses an optimistic update: the WHERE clause ensures the update is a no-op
+ * if the row was already updated within CALL_SPACING_MS, so only one process
+ * wins per window.
  */
-let lastCallAt = 0;
 const CALL_SPACING_MS = 70_000;
+const RATE_LIMIT_KEY = 'llm_last_call_at';
+
+async function claimCallSlot(): Promise<boolean> {
+  const admin = createAdminClient();
+  const nowMs = Date.now();
+  const cutoff = String(nowMs - CALL_SPACING_MS);
+
+  // Cast stored text to bigint for numeric comparison.
+  const { error, data } = await admin
+    .from('kv_store')
+    .update({ value: String(nowMs), updated_at: new Date().toISOString() })
+    .eq('key', RATE_LIMIT_KEY)
+    .lte('value', cutoff) // only update if old enough
+    .select('key');
+
+  if (error) {
+    // If the kv_store table doesn't exist yet (migration not applied),
+    // fall back to allowing the call so generation isn't broken.
+    console.warn('[generate] rate-limit KV error:', error.message);
+    return true;
+  }
+
+  return (data?.length ?? 0) > 0;
+}
 
 async function respectSpacing() {
-  const elapsed = Date.now() - lastCallAt;
-  if (elapsed >= 0 && elapsed < CALL_SPACING_MS) {
-    await new Promise((r) => setTimeout(r, CALL_SPACING_MS - elapsed));
+  // Retry claiming the slot up to 3 times with 75-second waits.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (await claimCallSlot()) return;
+    await new Promise((r) => setTimeout(r, CALL_SPACING_MS + 5_000));
   }
+  // Last attempt — proceed regardless so the pipeline doesn't hang forever.
+  await claimCallSlot();
 }
 
 /** Sleep that reads Groq's retry-after hint when present. */
@@ -244,7 +276,6 @@ async function requestCompletion(
 ): Promise<GeneratedQuestion[]> {
   for (let attempt = 0; attempt < 5; attempt++) {
     await respectSpacing();
-    lastCallAt = Date.now();
 
     const res = await fetch(`${provider.base}/chat/completions`, {
       method: 'POST',

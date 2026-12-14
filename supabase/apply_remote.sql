@@ -100,3 +100,18 @@ drop policy if exists profiles_own_rows on public.profiles;
 create policy profiles_own_rows on public.profiles for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists generation_runs_own_rows on public.generation_runs;
 create policy generation_runs_own_rows on public.generation_runs for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+
+-- ===== migration 3: shared KV store for LLM rate limiting =====
+
+create table if not exists public.kv_store (
+  key        text primary key,
+  value      text not null,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.kv_store (key, value)
+  values ('llm_last_call_at', '0')
+  on conflict (key) do nothing;
+
+grant select, insert, update on table public.kv_store to service_role;
