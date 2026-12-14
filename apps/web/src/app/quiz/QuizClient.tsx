@@ -10,6 +10,7 @@ type Question = {
   options: string[] | null;
   answer: string;
   acceptedAnswers: string[] | null;
+  explanation?: string | null;
 };
 
 const QUIZ_SIZE = 10;
@@ -96,17 +97,19 @@ function Arrow({ flip }: { flip?: boolean }) {
 }
 
 export default function QuizClient() {
-  const [screen, setScreen] = useState<"start" | "question" | "result">("start");
+  const [screen, setScreen] = useState<"start" | "question" | "result" | "review">("start");
   const [current, setCurrent] = useState(0);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [onlyWrong, setOnlyWrong] = useState(true);
 
   const total = questions.length;
   const question = questions[current];
   const progress = total ? ((current + 1) / total) * 100 : 0;
   const correct = questions.filter((q, i) => isCorrect(q, answers[i])).length;
+  const wrongCount = total - correct;
   const score = total ? Math.round((correct / total) * 100) : 0;
 
   async function start() {
@@ -123,6 +126,7 @@ export default function QuizClient() {
       setQuestions(next);
       setCurrent(0);
       setAnswers([]);
+      setOnlyWrong(true);
       setScreen("question");
     } catch {
       setMessage("Gagal mengambil soal. Coba refresh atau login ulang.");
@@ -276,7 +280,7 @@ export default function QuizClient() {
         <>
           <div className="absolute left-[8.9cqw] top-[91cqh] size-[25cqh] rounded-full bg-[#D6C1A9]" />
           <Star className="left-[49.5cqw] top-[79.5cqh] size-[9cqh] -rotate-12" />
-          <div className="absolute left-[8.2cqw] top-[35.5cqh] flex w-[50cqw] flex-col items-center">
+          <div className="absolute left-[8.2cqw] top-[28cqh] flex w-[50cqw] flex-col items-center">
             <h1 className="text-[length:8cqh] font-extrabold uppercase leading-[1.2] text-[#C4793C]">
               Skor Kamu
             </h1>
@@ -285,6 +289,9 @@ export default function QuizClient() {
             </p>
             <button onClick={start} className={`mt-[3cqh] ${buttonClass}`}>
               {loading ? "Memuat..." : "Start Again"}
+            </button>
+            <button onClick={() => setScreen("review")} className={`mt-[2.4cqh] ${buttonClass}`}>
+              Lihat Pembahasan
             </button>
             <p role="status" className="mt-[2cqh] text-[length:2.2cqh] font-bold text-red-700">
               {message}
@@ -298,6 +305,69 @@ export default function QuizClient() {
             unoptimized
             className="pointer-events-none absolute right-[-8cqh] top-[16cqh] z-10 h-auto w-[95cqh] max-w-none"
           />
+        </>
+      )}
+
+      {screen === "review" && (
+        <>
+          <div className="absolute left-[8cqw] top-[17cqh] flex w-[84cqw] items-center justify-between gap-[2cqw]">
+            <div>
+              <h1 className="text-[length:5.4cqh] font-extrabold leading-[1.2] text-[#C4793C]">Pembahasan</h1>
+              <p className="text-[length:2.4cqh] font-bold text-[#C4793C]">
+                {wrongCount === 0 ? "Semua jawabanmu benar!" : `${wrongCount} salah dari ${total} soal`}
+              </p>
+            </div>
+            <div className="flex items-center gap-[1.5cqh]">
+              <button
+                onClick={() => setOnlyWrong(!onlyWrong)}
+                className="h-[6cqh] rounded-full border-[0.45cqh] border-[#C4793C] bg-[#FFE3BA] px-[2.5cqh] text-[length:2.4cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105"
+              >
+                {onlyWrong ? "Tampilkan semua" : "Hanya yang salah"}
+              </button>
+              <button
+                onClick={() => setScreen("result")}
+                className="h-[6cqh] rounded-full border-[0.45cqh] border-[#C4793C] bg-[#FFC773] px-[2.5cqh] text-[length:2.4cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105"
+              >
+                Kembali
+              </button>
+            </div>
+          </div>
+
+          <div className="absolute left-[8cqw] top-[29cqh] flex h-[63cqh] w-[84cqw] flex-col gap-[2cqh] overflow-y-auto pr-[1cqw]">
+            {questions.map((q, i) => ({ q, i, ok: isCorrect(q, answers[i]) })).filter(({ ok }) => !onlyWrong || !ok).length === 0 ? (
+              <p className="mt-[4cqh] text-center text-[length:3cqh] font-bold text-[#C4793C]">
+                Tidak ada jawaban yang salah. Kerja bagus!
+              </p>
+            ) : (
+              questions
+                .map((q, i) => ({ q, i, ok: isCorrect(q, answers[i]) }))
+                .filter(({ ok }) => !onlyWrong || !ok)
+                .map(({ q, i, ok }) => (
+                  <article
+                    key={q.id}
+                    className={`shrink-0 rounded-[3cqh] border-[0.4cqh] p-[2.4cqh] shadow-md ${
+                      ok ? "border-[#7BB26F] bg-[#EAF6E1]" : "border-[#E0796F] bg-[#FDE9E6]"
+                    }`}
+                  >
+                    <p className="text-[length:2.8cqh] font-extrabold leading-[1.4] text-[#C4793C]">
+                      {i + 1}. {q.prompt}
+                    </p>
+                    <p className={`mt-[1.2cqh] text-[length:2.5cqh] font-bold ${ok ? "text-[#2E7D32]" : "text-[#B3261E]"}`}>
+                      {ok ? "✓ Jawabanmu: " : "✗ Jawabanmu: "}
+                      {answers[i]?.trim() || "(kosong)"}
+                    </p>
+                    {!ok && (
+                      <p className="mt-[0.6cqh] text-[length:2.5cqh] font-bold text-[#2E7D32]">
+                        ✓ Jawaban benar: {q.answer}
+                      </p>
+                    )}
+                    {q.explanation && (
+                      <p className="mt-[1.2cqh] text-[length:2.3cqh] leading-[1.45] text-[#8A5A2B]">{q.explanation}</p>
+                    )}
+                  </article>
+                ))
+            )}
+          </div>
         </>
       )}
     </>
