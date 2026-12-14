@@ -23,7 +23,7 @@ export default defineConfig({
   manifest: {
     name: 'Re:Learn',
     description: 'Add the page you are reading to your Re:Learn library',
-    permissions: ['activeTab', 'scripting', 'storage'],
+    permissions: ['activeTab', 'scripting', 'storage', 'alarms'],
     host_permissions: [`${apiBase}/*`, ...(supabaseUrl ? [`${supabaseUrl}/*`] : [])],
   },
   hooks: {
