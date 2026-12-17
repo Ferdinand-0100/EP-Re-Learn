@@ -1,6 +1,6 @@
 "use client";
 
-import { useLang } from "@/lib/i18n";
+import { useLang, type TranslationKey } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import Navbar from "@/components/Navbar";
 
@@ -11,12 +11,12 @@ type Page = {
   status: "pending" | "extracting" | "generating" | "ready" | "failed";
 };
 
-const STATUS_LABEL = {
-  pending: "Menunggu",
-  extracting: "Membaca halaman",
-  generating: "Membuat quiz",
-  ready: "Siap",
-  failed: "Gagal",
+const STATUS_KEYS: Record<Page["status"], TranslationKey> = {
+  pending: "statusPending",
+  extracting: "statusExtracting",
+  generating: "statusGenerating",
+  ready: "statusReady",
+  failed: "statusFailed",
 };
 
 async function fetchPages() {
@@ -39,12 +39,11 @@ const inputClass =
   "h-[7cqh] min-w-0 rounded-full border-[0.35cqh] border-[#E98F47] bg-white px-[2.7cqh] text-[length:2.4cqh] font-bold text-[#48403A] placeholder-[#C9A58A] shadow-md outline-none focus:ring-4 focus:ring-[#C4793C]/40";
 
 export default function CollectionPage() {
-  const { lang } = useLang();
-  const t = (id: string, en: string) => (lang === "id" ? id : en);
+  const { tx } = useLang();
   const [pages, setPages] = useState<Page[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [domain, setDomain] = useState("Semua");
+  const [domain, setDomain] = useState("all");
   const [search, setSearch] = useState("");
   const [newLink, setNewLink] = useState("");
   const [message, setMessage] = useState("");
@@ -62,7 +61,7 @@ export default function CollectionPage() {
         const data = await fetchPages();
         if (!cancelled) setPages(data);
       } catch {
-        if (!cancelled) setMessage(lang === "id" ? "Gagal mengambil data. Coba refresh atau login ulang." : "Could not load data. Refresh or log in again.");
+        if (!cancelled) setMessage(tx("collectionErrFetch"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -77,7 +76,7 @@ export default function CollectionPage() {
       cancelled = true;
       window.removeEventListener("focus", onFocus);
     };
-  }, []); 
+  }, [tx]); 
 
 
   useEffect(() => {
@@ -86,10 +85,10 @@ export default function CollectionPage() {
     return () => clearInterval(timer);
   }, [busy]);
 
-  const domains = ["Semua", ...Array.from(new Set(pages.map((page) => domainOf(page.url))))];
+  const domains = ["all", ...Array.from(new Set(pages.map((page) => domainOf(page.url))))];
   const shown = pages.filter(
     (page) =>
-      (domain === "Semua" || domainOf(page.url) === domain) &&
+      (domain === "all" || domainOf(page.url) === domain) &&
       `${page.title ?? ""} ${page.url}`.toLowerCase().includes(search.toLowerCase()),
   );
 
@@ -101,11 +100,11 @@ export default function CollectionPage() {
       url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
       if (!url.hostname.includes(".")) throw new Error();
     } catch {
-      setMessage(lang === "id" ? "Link-nya belum valid." : "That link is not valid.");
+      setMessage(tx("collectionErrInvalidUrl"));
       return;
     }
     if (pages.some((page) => page.url === url.href)) {
-      setMessage(lang === "id" ? "Link itu udah ada." : "That link is already saved.");
+      setMessage(tx("collectionErrDuplicate"));
       return;
     }
     setSaving(true);
@@ -119,10 +118,10 @@ export default function CollectionPage() {
       if (!res.ok) throw new Error();
       setNewLink("");
       setSearch("");
-      setDomain("Semua");
+      setDomain("all");
       loadRef.current();
     } catch {
-      setMessage(lang === "id" ? "Link gagal disimpan." : "Could not save the link.");
+      setMessage(tx("collectionErrSave"));
     } finally {
       setSaving(false);
     }
@@ -131,12 +130,12 @@ export default function CollectionPage() {
   async function removePage(target: Page) {
     const res = await fetch(`/api/pages/${target.id}`, { method: "DELETE" }).catch(() => null);
     if (!res?.ok) {
-      setMessage(lang === "id" ? "Link gagal dihapus." : "Could not delete the link.");
+      setMessage(tx("collectionErrDelete"));
       return;
     }
     const rest = pages.filter((page) => page.id !== target.id);
     setPages(rest);
-    if (!rest.some((page) => domainOf(page.url) === domain)) setDomain("Semua");
+    if (!rest.some((page) => domainOf(page.url) === domain)) setDomain("all");
   }
 
   return (
@@ -149,24 +148,24 @@ export default function CollectionPage() {
         <section className="absolute left-[4.17cqw] top-[14.08cqh] flex h-[80.46cqh] w-[91.6cqw] overflow-hidden rounded-[4.8cqh] bg-[#FFFFDA] shadow-lg">
           <aside className="w-[20cqw] shrink-0 overflow-y-auto bg-[#FFDD98] p-[3cqh]">
             <h2 className="mb-[2cqh] text-[length:3.2cqh] font-extrabold text-[#48403A]">
-              {t("Domain", "Domains")}
+              {tx("collectionDomainHeader")}
             </h2>
             {domains.map((name) => (
               <button
-                key={name === "Semua" ? t("Semua", "All") : name}
+                key={name}
                 onClick={() => setDomain(name)}
                 className={`mb-[1cqh] block w-full truncate rounded-full px-[2cqh] py-[1cqh] text-left text-[length:2.2cqh] font-bold ${
                   domain === name ? "bg-[#C4793C] text-white" : "text-[#48403A] hover:bg-[#FFC773]"
                 }`}
               >
-                {name === "Semua" ? t("Semua", "All") : name}
+                {name === "all" ? tx("collectionAll") : name}
               </button>
             ))}
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col p-[4cqh]">
             <h1 className="text-[length:6cqh] font-extrabold leading-tight text-[#C4793C]">
-              {t("Koleksi", "Collection")}
+              {tx("collectionTitle")}
             </h1>
 
             <div className="mt-[2cqh] flex gap-[1.5cqh]">
@@ -174,15 +173,15 @@ export default function CollectionPage() {
                 value={newLink}
                 onChange={(e) => setNewLink(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addLink()}
-                placeholder={t("Tempel link di sini", "Paste a link here")}
-                aria-label="Link baru"
+                placeholder={tx("collectionPlaceholder")}
+                aria-label={tx("collectionAddLabel")}
                 className={`flex-1 ${inputClass}`}
               />
               <button
                 onClick={addLink}
                 className="h-[7cqh] shrink-0 rounded-full border-[0.6cqh] border-[#C4793C] bg-[#FFC773] px-[3cqh] text-[length:2.6cqh] font-bold text-[#C4793C] transition hover:scale-105"
               >
-                {saving ? t("Menyimpan...", "Saving...") : t("Tambah Link", "Add Link")}
+                {saving ? tx("collectionSaving") : tx("collectionAddButton")}
               </button>
             </div>
 
@@ -193,8 +192,8 @@ export default function CollectionPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("Cari", "Search")}
-              aria-label="Cari link"
+              placeholder={tx("collectionSearchPlaceholder")}
+              aria-label={tx("collectionSearchLabel")}
               className={`w-full shrink-0 ${inputClass}`}
             />
 
@@ -209,20 +208,20 @@ export default function CollectionPage() {
                     <span className="block truncate text-[length:1.7cqh] font-medium opacity-70">{page.url}</span>
                   </a>
                   <span className="shrink-0 text-[length:1.8cqh] text-[#C4793C]">
-                    {lang === "id" ? STATUS_LABEL[page.status] : { pending: "Waiting", extracting: "Reading page", generating: "Creating quiz", ready: "Ready", failed: "Failed" }[page.status]}
+                    {tx(STATUS_KEYS[page.status])}
                   </span>
                   <button onClick={() => removePage(page)} className="text-[#C4793C] hover:underline">
-                    {t("Hapus", "Delete")}
+                    {tx("collectionDeleteButton")}
                   </button>
                 </li>
               ))}
               {shown.length === 0 && (
                 <li className="text-center text-[length:2.4cqh] text-[#48403A]">
                   {loading
-                    ? t("Memuat...", "Loading...")
+                    ? tx("collectionLoading")
                     : pages.length === 0
-                      ? t("Belum ada link yang tersimpan. Simpan halaman lewat ekstensi atau tambah manual di atas.", "No saved links yet. Save a page with the extension or add one above.")
-                      : t("Link yang dicari ga ketemu.", "No matching links.")}
+                      ? tx("collectionEmpty")
+                      : tx("collectionNotFound")}
                 </li>
               )}
             </ul>

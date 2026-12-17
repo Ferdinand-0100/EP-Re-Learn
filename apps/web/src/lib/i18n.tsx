@@ -169,6 +169,7 @@ const t = {
   settingsUsername: { en: "Username", id: "Username" },
   settingsEmail: { en: "E-mail", id: "E-mail" },
   settingsPassword: { en: "Password", id: "Kata Sandi" },
+  settingsAvatarAlt: { en: "Profile photo", id: "Foto profil" },
 } satisfies Record<string, { en: string | ((...a: never[]) => string); id: string | ((...a: never[]) => string) }>;
 
 export type TranslationKey = keyof typeof t;
