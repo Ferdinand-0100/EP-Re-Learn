@@ -33,3 +33,72 @@ body {
   color: var(--color-brown);
   overflow-x: hidden;
 }
+
+/* Tampilan HP */
+@media (max-width: 767px), (orientation: portrait) {
+  div:has(> main) { height: auto; min-height: 100dvh; overflow: visible; }
+  main { container-type: normal; display: flex; flex-direction: column; align-items: center; height: auto; min-height: 100dvh; padding: 120px 16px 96px; }
+  main > div:not(:has(h1, h2, p, > span)), main > svg, main > section:not(:has(h1)) { display: none; }
+
+  main > div:has(h1, h2, p), main > section:has(h1) { position: static; width: 100%; max-width: 560px; height: auto; margin: 0 0 16px; padding: 20px; border-radius: 24px; background: #ffffda; }
+  main h1 { width: 100%; margin-top: 0; font-size: 28px; line-height: 1.3; text-align: center; }
+  main h2 { font-size: 20px; overflow-wrap: anywhere; }
+  main form, main p[role="status"] { width: 100%; }
+  main a, main button { max-width: 100%; }
+  main > div > a { margin-left: auto; margin-right: auto; }
+
+  /* kucing */
+  main > img { position: static; order: -1; width: 180px; height: auto; margin: 0 auto 8px; }
+
+    /* kucing */
+  main > img { position: static; order: 1; width: 90%; max-width: 380px; height: auto; margin: auto auto 0; }
+
+  /* collection dan settings */
+  main > section:has(aside) { display: flex; flex-direction: column; }
+  main > section > div:has(> aside) { flex-direction: column; height: auto; }
+  main > section:has(h1) { padding: 0; overflow: hidden; }
+  main aside { width: 100%; padding: 16px; }
+  main aside > div { width: 120px; height: 120px; }
+  main section div:has(> h1) { height: auto; padding: 16px; }
+  main section img[class*="pointer-events-none"] { display: none; }
+  main li { flex-wrap: wrap; }
+
+  /* navbar */
+  .m-header { padding: 0; }
+  .m-nav { flex-direction: column; height: auto; gap: 6px; padding: 10px 16px; border-radius: 0 0 24px 24px; }
+  .m-logo { font-size: 28px; }
+  .m-menu { width: 100%; justify-content: space-between; gap: 8px; font-size: 16px; }
+  .m-menu a > div { width: 36px; height: 36px; }
+}
+
+/* Collection*/
+@media (max-width: 767px), (orientation: portrait) {
+  main > section > aside { display: flex; flex-shrink: 0; gap: 8px; overflow-x: auto; padding: 12px; }
+  main > section > aside h2 { display: none; }
+  main > section > aside button { flex: none; width: auto; max-width: none; margin: 0; padding: 6px 14px; font-size: 14px; white-space: nowrap; }
+
+  main > section ul { flex: none; max-height: 55dvh; overflow-y: auto; }
+  main > section li { padding: 10px 14px; margin-bottom: 8px; }
+}
+/*Profile */
+@media (max-width: 767px), (orientation: portrait) {
+  main > section > div > aside { display: contents; }
+  main > section > div:has(> aside) { align-items: center; width: 100%; padding: 24px 20px; gap: 16px; }
+
+  /* foto */
+  main > section > div > aside > div { width: 110px; height: 110px; flex-shrink: 0; }
+
+  /* form */
+  main > section > div:has(> aside) > div { width: 100%; max-width: 360px; padding: 0; }
+  main > section > div:has(> aside) h1 { font-size: 24px; margin-bottom: 4px; }
+  main > section > div:has(> aside) label { display: block; width: 100%; padding: 0 16px; font-size: 14px; }
+  main > section > div:has(> aside) input { width: 100%; height: 46px; padding: 0 16px; font-size: 16px; }
+
+  /* log out */
+  main > section > div > aside > form { order: 1; display: flex; justify-content: center; width: 100%; max-width: 360px; margin: 8px 0 0; }
+  main > section > div > aside > form button { width: 180px; height: 46px; font-size: 18px; border: 3px solid #C17A3E; background: #FFC773; color: #C17A3E; }
+}
+
+@media (max-width: 767px), (orientation: portrait) {
+  main > section > aside { background: transparent; }
+}

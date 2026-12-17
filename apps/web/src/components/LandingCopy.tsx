@@ -7,7 +7,7 @@ export default function LandingCopy({ isLoggedIn }: { isLoggedIn: boolean }) {
   const { tx } = useLang();
 
   return (
-    <div className="absolute left-[46cqw] top-[14.08cqh] flex h-[80.46cqh] w-[43cqw] flex-col justify-center">
+    <div className="m-box absolute left-[46cqw] top-[14.08cqh] flex h-[80.46cqh] w-[43cqw] flex-col justify-center">
       <h1 className="text-[length:5cqh] font-extrabold leading-[1.4] text-[#C17A3E]">
         {tx("heroHeading")}
       </h1>

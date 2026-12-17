@@ -62,16 +62,16 @@ export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
   ];
 
   return (
-    <header className="flex justify-center px-8 pt-0">
-      <nav className="flex h-20 w-full max-w-[1400px] items-center justify-between rounded-b-[40px] bg-[#5B8266] px-14 shadow-lg">
+    <header className="m-header flex justify-center px-8 pt-0">
+      <nav className="m-nav flex h-20 w-full max-w-[1400px] items-center justify-between rounded-b-[40px] bg-[#5B8266] px-14 shadow-lg">
 
         {/* Logo */}
-        <Link href="/" className="text-5xl font-extrabold text-white tracking-wide">
+        <Link href="/" className="m-logo text-5xl font-extrabold text-white tracking-wide">
           Re:Learn
         </Link>
 
         {/* Menu */}
-        <div className="flex items-center gap-10 text-2xl font-bold">
+        <div className="m-menu flex items-center gap-10 text-2xl font-bold">
           {navItems.map((item) => {
             const active = pathname === item.href;
             return (
@@ -99,7 +99,7 @@ export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
                 }`}
               >
                 {avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
+  
                   <img src={avatar} alt="Profile" className="absolute inset-0 h-full w-full object-cover" />
                 ) : (
                   <Image src="/Cat_1.png" alt="Profile" fill className="object-cover" />

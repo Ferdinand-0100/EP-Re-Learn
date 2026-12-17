@@ -1,5 +1,6 @@
 "use client";
 
+import { useLang } from "@/lib/i18n";
 import Image from "next/image";
 
 interface Props {
@@ -15,15 +16,16 @@ const fieldClass =
   "h-[6cqh] w-full cursor-default rounded-full bg-[#FFE0B8] px-[2.4cqh] text-[length:2.8cqh] font-bold text-[#736049] shadow-[0_2px_4px_rgba(0,0,0,0.15)] outline-none";
 
 export default function SettingsClient({ email, username, avatarUrl }: Props) {
+  const { lang } = useLang();
+  const t = (id: string, en: string) => (lang === "id" ? id : en);
   return (
     <div className="flex h-full">
-      {/* ── Sidebar: foto + logout ───────────────────────── */}
+      {/*foto + logout*/}
       <aside className="flex w-[21cqw] shrink-0 flex-col items-center bg-[#FFDD98] pt-[9cqh]">
         <div className="size-[26cqh] overflow-hidden rounded-full border-[0.6cqh] border-white bg-[#FFE3BA] shadow-md">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={avatarUrl ?? "/Cat_1.png"}
-            alt="Foto profil"
+            alt={t("Foto profil", "Profile photo")}
             className="size-full object-cover"
           />
         </div>
@@ -33,12 +35,12 @@ export default function SettingsClient({ email, username, avatarUrl }: Props) {
             type="submit"
             className="h-[5.4cqh] w-[24cqh] rounded-full bg-[#FFF09A] text-[length:2.4cqh] font-bold text-[#48403A] shadow-md transition hover:scale-105"
           >
-            Log Out
+            {t("Keluar", "Log Out")}
           </button>
         </form>
       </aside>
 
-      {/* ── Isi: info akun ───────────────────────── */}
+      {/* info akun */}
       <div className="relative min-w-0 flex-1 overflow-hidden">
         <Image
           src="/Cat_2.png"
@@ -51,12 +53,12 @@ export default function SettingsClient({ email, username, avatarUrl }: Props) {
 
         <div className="relative z-10 flex h-full flex-col gap-[1.6cqh] overflow-y-auto overflow-x-hidden px-[5cqh] py-[3cqh]">
           <h1 className="text-[length:5.8cqh] font-extrabold leading-none text-[#C17A3E] drop-shadow-md">
-            Profile Account
+            {t("Akun Profil", "Profile Account")}
           </h1>
 
           <div>
             <label htmlFor="username" className={labelClass}>
-              Username
+              {t("Nama pengguna", "Username")}
             </label>
             <input
               id="username"
@@ -82,7 +84,7 @@ export default function SettingsClient({ email, username, avatarUrl }: Props) {
 
           <div>
             <label htmlFor="password" className={labelClass}>
-              Password
+              {t("Kata sandi", "Password")}
             </label>
             <input
               id="password"

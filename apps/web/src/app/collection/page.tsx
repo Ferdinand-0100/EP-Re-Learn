@@ -1,5 +1,6 @@
 "use client";
 
+import { useLang } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import Navbar from "@/components/Navbar";
 
@@ -38,6 +39,8 @@ const inputClass =
   "h-[7cqh] min-w-0 rounded-full border-[0.35cqh] border-[#E98F47] bg-white px-[2.7cqh] text-[length:2.4cqh] font-bold text-[#48403A] placeholder-[#C9A58A] shadow-md outline-none focus:ring-4 focus:ring-[#C4793C]/40";
 
 export default function CollectionPage() {
+  const { lang } = useLang();
+  const t = (id: string, en: string) => (lang === "id" ? id : en);
   const [pages, setPages] = useState<Page[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -46,13 +49,11 @@ export default function CollectionPage() {
   const [newLink, setNewLink] = useState("");
   const [message, setMessage] = useState("");
 
-  // loadRef lets event listeners and intervals always call the latest
-  // load function without being listed as effect dependencies.
+
   const loadRef = useRef<() => void>(() => {});
 
   const busy = pages.some((page) => ["pending", "extracting", "generating"].includes(page.status));
 
-  // Initial load + window focus refresh.
   useEffect(() => {
     let cancelled = false;
 
@@ -61,7 +62,7 @@ export default function CollectionPage() {
         const data = await fetchPages();
         if (!cancelled) setPages(data);
       } catch {
-        if (!cancelled) setMessage("Gagal mengambil data. Coba refresh atau login ulang.");
+        if (!cancelled) setMessage(lang === "id" ? "Gagal mengambil data. Coba refresh atau login ulang." : "Could not load data. Refresh or log in again.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -76,9 +77,9 @@ export default function CollectionPage() {
       cancelled = true;
       window.removeEventListener("focus", onFocus);
     };
-  }, []); // runs once on mount
+  }, []); 
 
-  // Poll while any page is still processing.
+
   useEffect(() => {
     if (!busy) return;
     const timer = setInterval(() => loadRef.current(), 5000);
@@ -100,11 +101,11 @@ export default function CollectionPage() {
       url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
       if (!url.hostname.includes(".")) throw new Error();
     } catch {
-      setMessage("Link-nya belum valid.");
+      setMessage(lang === "id" ? "Link-nya belum valid." : "That link is not valid.");
       return;
     }
     if (pages.some((page) => page.url === url.href)) {
-      setMessage("Link itu udah ada.");
+      setMessage(lang === "id" ? "Link itu udah ada." : "That link is already saved.");
       return;
     }
     setSaving(true);
@@ -121,7 +122,7 @@ export default function CollectionPage() {
       setDomain("Semua");
       loadRef.current();
     } catch {
-      setMessage("Link gagal disimpan.");
+      setMessage(lang === "id" ? "Link gagal disimpan." : "Could not save the link.");
     } finally {
       setSaving(false);
     }
@@ -130,7 +131,7 @@ export default function CollectionPage() {
   async function removePage(target: Page) {
     const res = await fetch(`/api/pages/${target.id}`, { method: "DELETE" }).catch(() => null);
     if (!res?.ok) {
-      setMessage("Link gagal dihapus.");
+      setMessage(lang === "id" ? "Link gagal dihapus." : "Could not delete the link.");
       return;
     }
     const rest = pages.filter((page) => page.id !== target.id);
@@ -148,24 +149,24 @@ export default function CollectionPage() {
         <section className="absolute left-[4.17cqw] top-[14.08cqh] flex h-[80.46cqh] w-[91.6cqw] overflow-hidden rounded-[4.8cqh] bg-[#FFFFDA] shadow-lg">
           <aside className="w-[20cqw] shrink-0 overflow-y-auto bg-[#FFDD98] p-[3cqh]">
             <h2 className="mb-[2cqh] text-[length:3.2cqh] font-extrabold text-[#48403A]">
-              Domain
+              {t("Domain", "Domains")}
             </h2>
             {domains.map((name) => (
               <button
-                key={name}
+                key={name === "Semua" ? t("Semua", "All") : name}
                 onClick={() => setDomain(name)}
                 className={`mb-[1cqh] block w-full truncate rounded-full px-[2cqh] py-[1cqh] text-left text-[length:2.2cqh] font-bold ${
                   domain === name ? "bg-[#C4793C] text-white" : "text-[#48403A] hover:bg-[#FFC773]"
                 }`}
               >
-                {name}
+                {name === "Semua" ? t("Semua", "All") : name}
               </button>
             ))}
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col p-[4cqh]">
             <h1 className="text-[length:6cqh] font-extrabold leading-tight text-[#C4793C]">
-              Collection
+              {t("Koleksi", "Collection")}
             </h1>
 
             <div className="mt-[2cqh] flex gap-[1.5cqh]">
@@ -173,7 +174,7 @@ export default function CollectionPage() {
                 value={newLink}
                 onChange={(e) => setNewLink(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addLink()}
-                placeholder="Tempel link di sini"
+                placeholder={t("Tempel link di sini", "Paste a link here")}
                 aria-label="Link baru"
                 className={`flex-1 ${inputClass}`}
               />
@@ -181,7 +182,7 @@ export default function CollectionPage() {
                 onClick={addLink}
                 className="h-[7cqh] shrink-0 rounded-full border-[0.6cqh] border-[#C4793C] bg-[#FFC773] px-[3cqh] text-[length:2.6cqh] font-bold text-[#C4793C] transition hover:scale-105"
               >
-                {saving ? "Menyimpan..." : "Add Link"}
+                {saving ? t("Menyimpan...", "Saving...") : t("Tambah Link", "Add Link")}
               </button>
             </div>
 
@@ -192,7 +193,7 @@ export default function CollectionPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search"
+              placeholder={t("Cari", "Search")}
               aria-label="Cari link"
               className={`w-full shrink-0 ${inputClass}`}
             />
@@ -208,20 +209,20 @@ export default function CollectionPage() {
                     <span className="block truncate text-[length:1.7cqh] font-medium opacity-70">{page.url}</span>
                   </a>
                   <span className="shrink-0 text-[length:1.8cqh] text-[#C4793C]">
-                    {STATUS_LABEL[page.status]}
+                    {lang === "id" ? STATUS_LABEL[page.status] : { pending: "Waiting", extracting: "Reading page", generating: "Creating quiz", ready: "Ready", failed: "Failed" }[page.status]}
                   </span>
                   <button onClick={() => removePage(page)} className="text-[#C4793C] hover:underline">
-                    Hapus
+                    {t("Hapus", "Delete")}
                   </button>
                 </li>
               ))}
               {shown.length === 0 && (
                 <li className="text-center text-[length:2.4cqh] text-[#48403A]">
                   {loading
-                    ? "Memuat..."
+                    ? t("Memuat...", "Loading...")
                     : pages.length === 0
-                      ? "Belum ada link yang tersimpan. Simpan halaman lewat ekstensi atau tambah manual di atas."
-                      : "Link yang dicari ga ketemu."}
+                      ? t("Belum ada link yang tersimpan. Simpan halaman lewat ekstensi atau tambah manual di atas.", "No saved links yet. Save a page with the extension or add one above.")
+                      : t("Link yang dicari ga ketemu.", "No matching links.")}
                 </li>
               )}
             </ul>
