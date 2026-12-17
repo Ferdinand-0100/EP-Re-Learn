@@ -16,13 +16,21 @@ function LangToggle() {
   const { lang, setLang } = useLang();
 
   return (
-    <button
-      onClick={() => setLang(lang === "en" ? "id" : "en")}
-      aria-label={lang === "en" ? "Switch to Bahasa Indonesia" : "Switch to English"}
-      className="flex h-8 items-center rounded-full border border-white/40 bg-white/15 px-3 text-sm font-bold text-white transition hover:bg-white/25"
-    >
-      {lang === "en" ? "ID" : "EN"}
-    </button>
+    <div role="group" aria-label="Language" className="flex h-8 items-center rounded-full border border-white/40 bg-white/15 p-0.5 text-sm font-bold">
+      {(["id", "en"] as const).map((code) => (
+        <button
+          key={code}
+          type="button"
+          onClick={() => setLang(code)}
+          aria-pressed={lang === code}
+          className={`h-full rounded-full px-2.5 transition ${
+            lang === code ? "bg-white text-[#5B8266]" : "text-white hover:bg-white/20"
+          }`}
+        >
+          {code.toUpperCase()}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -99,7 +107,7 @@ export default function Navbar({ isLoggedIn = false, avatarUrl }: NavbarProps) {
                 }`}
               >
                 {avatar ? (
-  
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={avatar} alt="Profile" className="absolute inset-0 h-full w-full object-cover" />
                 ) : (
                   <Image src="/Cat_1.png" alt="Profile" fill className="object-cover" />
