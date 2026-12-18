@@ -37,7 +37,7 @@ type DueItem = {
   question: Question | null;
 };
 
-async function loadQuestions(): Promise<Question[]> {
+async function loadQuestions(): Promise<{ questions: Question[]; nextDue: string | null }> {
   const res = await fetch(`/api/reviews/due?limit=${QUIZ_SIZE}`, { cache: "no-store" });
   if (!res.ok) throw new Error();
   const data: { items: DueItem[] } = await res.json();
@@ -47,10 +47,22 @@ async function loadQuestions(): Promise<Question[]> {
     .filter((q): q is Question => q !== null && q.type !== "short_answer")
     .slice(0, QUIZ_SIZE);
 
-  return questions.map((q) => ({
-    ...q,
-    options: q.options ? shuffle(q.options) : null,
-  }));
+  // Find the earliest future due date among items that weren't included
+  // (i.e. all items when questions is empty, to tell the user when to come back)
+  const nextDue = questions.length === 0
+    ? data.items.reduce<string | null>((min, item) => {
+        if (!item.due) return min;
+        return min === null || item.due < min ? item.due : min;
+      }, null)
+    : null;
+
+  return {
+    questions: questions.map((q) => ({
+      ...q,
+      options: q.options ? shuffle(q.options) : null,
+    })),
+    nextDue,
+  };
 }
 
 const buttonClass =
@@ -96,7 +108,7 @@ function Arrow({ flip }: { flip?: boolean }) {
 
 export default function QuizClient() {
   const { lang } = useLang();
-  const t = (id: string, en: string) => (lang === "id" ? id : en);
+  const tx = (id: string, en: string) => (lang === "id" ? id : en);
   const [screen, setScreen] = useState<"start" | "question" | "result" | "review">("start");
   const [current, setCurrent] = useState(0);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -117,9 +129,23 @@ export default function QuizClient() {
     setLoading(true);
     setMessage("");
     try {
-      const next = await loadQuestions();
+      const { questions: next, nextDue } = await loadQuestions();
       if (next.length === 0) {
-        setMessage(t("Belum ada soal yang perlu diulang sekarang. Simpan halaman lewat ekstensi, lalu tunggu statusnya Siap di Collection.", "No questions are due right now. Save a page with the extension, then wait until it shows Ready in Collection."));
+        if (nextDue) {
+          const formatted = new Date(nextDue).toLocaleDateString(
+            lang === "id" ? "id-ID" : "en-US",
+            { weekday: "short", month: "short", day: "numeric" },
+          );
+          setMessage(tx(
+            `Semua sudah diulang! Ulang berikutnya: ${formatted}`,
+            `All caught up! Next review: ${formatted}`,
+          ));
+        } else {
+          setMessage(tx(
+            "Belum ada soal. Simpan halaman lewat ekstensi, lalu tunggu statusnya Siap di Collection.",
+            "No cards yet. Save a page with the extension and wait for it to show Ready in Collection.",
+          ));
+        }
         setScreen("start");
         return;
       }
@@ -129,7 +155,7 @@ export default function QuizClient() {
       setOnlyWrong(true);
       setScreen("question");
     } catch {
-      setMessage(t("Gagal mengambil soal. Coba refresh atau login ulang.", "Could not load questions. Refresh or log in again."));
+      setMessage(tx("Gagal mengambil soal. Coba refresh atau login ulang.", "Could not load cards. Try refreshing or logging in again."));
       setScreen("start");
     } finally {
       setLoading(false);
@@ -156,7 +182,7 @@ export default function QuizClient() {
         }).catch(() => null),
       ),
     );
-    if (results.some((r) => !r?.ok)) setMessage(t("Sebagian hasil gagal disimpan.", "Some results could not be saved."));
+    if (results.some((r) => !r?.ok)) setMessage(tx("Sebagian hasil gagal disimpan.", "Some results could not be saved."));
   }
 
   function goNext() {
@@ -186,10 +212,10 @@ export default function QuizClient() {
           <div className="absolute left-[8.9cqw] top-[91cqh] size-[25cqh] rounded-full bg-[#D6C1A9]" />
           <div className="absolute inset-x-0 top-[27cqh] flex flex-col items-center">
             <h1 className="w-[62cqw] text-center text-[length:7.6cqh] font-extrabold leading-[1.45] text-[#C4793C]">
-              {t("Ulang soal yang sudah waktunya untuk diulang", "Review the questions that are due")}
+              {tx("Ulang soal yang sudah waktunya untuk diulang", "Review the questions that are due")}
             </h1>
             <button onClick={start} className={`mt-[7cqh] ${buttonClass}`}>
-              {loading ? t("MEMUAT...", "LOADING...") : t("MULAI REVIEW", "START REVIEW")}
+              {loading ? tx("MEMUAT...", "LOADING...") : tx("MULAI REVIEW", "START REVIEW")}
             </button>
             <p role="status" className="mt-[2cqh] w-[50cqw] text-center text-[length:2.2cqh] font-bold text-red-700">
               {message}
@@ -233,7 +259,7 @@ export default function QuizClient() {
                   value={answers[current] ?? ""}
                   onChange={(e) => choose(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && answers[current]?.trim() && goNext()}
-                  placeholder={t("Ketik jawabanmu", "Type your answer")}
+                  placeholder={tx("Ketik jawabanmu", "Type your answer")}
                   aria-label="Jawaban"
                   className="h-[9cqh] shrink-0 rounded-full bg-[#FFE3BA] px-[3cqh] text-center text-[length:3cqh] font-bold text-[#C4793C] placeholder-[#C9A58A] shadow-md outline-none focus:ring-4 focus:ring-[#C4793C]/40"
                 />
@@ -282,16 +308,16 @@ export default function QuizClient() {
           <Star className="left-[49.5cqw] top-[79.5cqh] size-[9cqh] -rotate-12" />
           <div className="absolute left-[8.2cqw] top-[28cqh] flex w-[50cqw] flex-col items-center">
             <h1 className="text-[length:8cqh] font-extrabold uppercase leading-[1.2] text-[#C4793C]">
-              {t("Skor Kamu", "Your Score")}
+              {tx("Skor Kamu", "Your Score")}
             </h1>
             <p className="mt-[2cqh] text-[length:8cqh] font-extrabold leading-[1.2] text-[#FF9642]">
               {score}/100
             </p>
             <button onClick={start} className={`mt-[3cqh] ${buttonClass}`}>
-              {loading ? t("Memuat...", "Loading...") : t("Ulangi", "Start Again")}
+              {loading ? tx("Memuat...", "Loading...") : tx("Ulangi", "Start Again")}
             </button>
             <button onClick={() => setScreen("review")} className={`mt-[2.4cqh] ${buttonClass}`}>
-              {t("Lihat Pembahasan", "See Explanations")}
+              {tx("Lihat Pembahasan", "See Explanations")}
             </button>
             <p role="status" className="mt-[2cqh] text-[length:2.2cqh] font-bold text-red-700">
               {message}
@@ -312,9 +338,9 @@ export default function QuizClient() {
         <>
           <div className="absolute left-[8cqw] top-[17cqh] flex w-[84cqw] items-center justify-between gap-[2cqw]">
             <div>
-              <h1 className="text-[length:5.4cqh] font-extrabold leading-[1.2] text-[#C4793C]">{t("Pembahasan", "Explanations")}</h1>
+              <h1 className="text-[length:5.4cqh] font-extrabold leading-[1.2] text-[#C4793C]">{tx("Pembahasan", "Explanations")}</h1>
               <p className="text-[length:2.4cqh] font-bold text-[#C4793C]">
-                {wrongCount === 0 ? t("Semua jawabanmu benar!", "All your answers are correct!") : t(`${wrongCount} salah dari ${total} soal`, `${wrongCount} wrong out of ${total} questions`)}
+                {wrongCount === 0 ? tx("Semua jawabanmu benar!", "All your answers are correct!") : tx(`${wrongCount} salah dari ${total} soal`, `${wrongCount} wrong out of ${total} questions`)}
               </p>
             </div>
             <div className="flex items-center gap-[1.5cqh]">
@@ -322,13 +348,13 @@ export default function QuizClient() {
                 onClick={() => setOnlyWrong(!onlyWrong)}
                 className="h-[6cqh] rounded-full border-[0.45cqh] border-[#C4793C] bg-[#FFE3BA] px-[2.5cqh] text-[length:2.4cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105"
               >
-                {onlyWrong ? t("Tampilkan semua", "Show all") : t("Hanya yang salah", "Wrong only")}
+                {onlyWrong ? tx("Tampilkan semua", "Show all") : tx("Hanya yang salah", "Wrong only")}
               </button>
               <button
                 onClick={() => setScreen("result")}
                 className="h-[6cqh] rounded-full border-[0.45cqh] border-[#C4793C] bg-[#FFC773] px-[2.5cqh] text-[length:2.4cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105"
               >
-                {t("Kembali", "Back")}
+                {tx("Kembali", "Back")}
               </button>
             </div>
           </div>
@@ -336,7 +362,7 @@ export default function QuizClient() {
           <div className="absolute left-[8cqw] top-[29cqh] flex h-[63cqh] w-[84cqw] flex-col gap-[2cqh] overflow-y-auto pr-[1cqw]">
             {questions.map((q, i) => ({ q, i, ok: isCorrect(q, answers[i]) })).filter(({ ok }) => !onlyWrong || !ok).length === 0 ? (
               <p className="mt-[4cqh] text-center text-[length:3cqh] font-bold text-[#C4793C]">
-                {t("Tidak ada jawaban yang salah. Kerja bagus!", "No wrong answers. Great job!")}
+                {tx("Tidak ada jawaban yang salah. Kerja bagus!", "No wrong answers. Great job!")}
               </p>
             ) : (
               questions
@@ -353,12 +379,12 @@ export default function QuizClient() {
                       {i + 1}. {q.prompt}
                     </p>
                     <p className={`mt-[1.2cqh] text-[length:2.5cqh] font-bold ${ok ? "text-[#2E7D32]" : "text-[#B3261E]"}`}>
-                      {ok ? "✓ " : "✗ "}{t("Jawabanmu: ", "Your answer: ")}
-                      {answers[i]?.trim() || t("(kosong)", "(empty)")}
+                      {ok ? "✓ " : "✗ "}{tx("Jawabanmu: ", "Your answer: ")}
+                      {answers[i]?.trim() || tx("(kosong)", "(empty)")}
                     </p>
                     {!ok && (
                       <p className="mt-[0.6cqh] text-[length:2.5cqh] font-bold text-[#2E7D32]">
-                        ✓ {t("Jawaban benar: ", "Correct answer: ")}{q.answer}
+                        ✓ {tx("Jawaban benar: ", "Correct answer: ")}{q.answer}
                       </p>
                     )}
                     {q.explanation && (

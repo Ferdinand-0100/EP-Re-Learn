@@ -122,7 +122,10 @@ export async function GET(req: Request) {
   if (q) query = query.ilike('title', `%${q}%`);
   if (cursor) query = query.lt('created_at', cursor);
 
-  const { data, error } = await query;
+  const [{ data, error }, { data: dueDates }] = await Promise.all([
+    query,
+    admin.rpc('pages_next_due', { p_user_id: user.id }),
+  ]);
 
   if (error) {
     return NextResponse.json(
@@ -130,6 +133,10 @@ export async function GET(req: Request) {
       { status: 500 },
     );
   }
+
+  const nextDueMap = new Map<string, string>(
+    (dueDates ?? []).map((r: { page_id: string; next_due: string }) => [r.page_id, r.next_due]),
+  );
 
   const hasMore = data.length > limit;
   const items = hasMore ? data.slice(0, limit) : data;
@@ -147,6 +154,7 @@ export async function GET(req: Request) {
       status: p.status,
       error: p.error,
       createdAt: p.created_at,
+      nextDue: nextDueMap.get(p.id) ?? null,
     })),
     nextCursor,
   });

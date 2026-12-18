@@ -113,6 +113,7 @@ const t = {
   statusExtracting: { en: "Reading page", id: "Membaca halaman" },
   statusGenerating: { en: "Making quiz", id: "Membuat quiz" },
   statusReady: { en: "Ready", id: "Siap" },
+  statusScheduled: { en: "Review on", id: "Ulang tanggal" },
   statusFailed: { en: "Failed", id: "Gagal" },
 
   // Quiz
@@ -125,6 +126,10 @@ const t = {
   quizNoItems: {
     en: "No cards due right now. Save a page and wait for it to show Ready in Collection.",
     id: "Belum ada soal yang perlu diulang sekarang. Simpan halaman lewat ekstensi, lalu tunggu statusnya Siap di Collection.",
+  },
+  quizAllCaughtUp: {
+    en: "All caught up! Next review:",
+    id: "Semua sudah diulang! Ulang berikutnya:",
   },
   quizErrLoad: {
     en: "Failed to load cards. Try refreshing or logging in again.",

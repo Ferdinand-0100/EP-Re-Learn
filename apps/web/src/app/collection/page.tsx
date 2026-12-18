@@ -9,15 +9,27 @@ type Page = {
   url: string;
   title: string | null;
   status: "pending" | "extracting" | "generating" | "ready" | "failed";
+  nextDue: string | null;
 };
 
-const STATUS_KEYS: Record<Page["status"], TranslationKey> = {
+const PIPELINE_STATUS_KEYS: Record<Exclude<Page["status"], "ready">, TranslationKey> = {
   pending: "statusPending",
   extracting: "statusExtracting",
   generating: "statusGenerating",
-  ready: "statusReady",
   failed: "statusFailed",
 };
+
+function pageStatusLabel(page: Page, tx: (key: TranslationKey) => string, lang: string): string {
+  if (page.status !== "ready") return tx(PIPELINE_STATUS_KEYS[page.status]);
+  if (!page.nextDue) return tx("statusReady");
+  const due = new Date(page.nextDue);
+  if (due <= new Date()) return tx("statusReady");
+  const formatted = due.toLocaleDateString(lang === "id" ? "id-ID" : "en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  return `${tx("statusScheduled")} ${formatted}`;
+}
 
 async function fetchPages() {
   const all: Page[] = [];
@@ -39,7 +51,7 @@ const inputClass =
   "h-[7cqh] min-w-0 rounded-full border-[0.35cqh] border-[#E98F47] bg-white px-[2.7cqh] text-[length:2.4cqh] font-bold text-[#48403A] placeholder-[#C9A58A] shadow-md outline-none focus:ring-4 focus:ring-[#C4793C]/40";
 
 export default function CollectionPage() {
-  const { tx } = useLang();
+  const { tx, lang } = useLang();
   const [pages, setPages] = useState<Page[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -208,7 +220,7 @@ export default function CollectionPage() {
                     <span className="block truncate text-[length:1.7cqh] font-medium opacity-70">{page.url}</span>
                   </a>
                   <span className="shrink-0 text-[length:1.8cqh] text-[#C4793C]">
-                    {tx(STATUS_KEYS[page.status])}
+                    {pageStatusLabel(page, tx, lang)}
                   </span>
                   <button onClick={() => removePage(page)} className="text-[#C4793C] hover:underline">
                     {tx("collectionDeleteButton")}
