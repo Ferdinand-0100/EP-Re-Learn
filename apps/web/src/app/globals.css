@@ -115,3 +115,37 @@ body {
 @media (max-width: 767px), (orientation: portrait) {
   main > section > aside { background: transparent; }
 }
+
+/* Quiz (HP) */
+@media (max-width: 767px), (orientation: portrait) {
+  main .quiz-progress { position: relative; inset: auto; flex: none; width: 100%; max-width: 560px; height: 26px; margin: 0 0 14px; border-width: 2px; }
+  main .quiz-progress span { font-size: 14px; }
+
+  main .quiz-question { padding: 20px 16px; }
+  main .quiz-prompt { min-height: 0; margin: 0 0 16px; font-size: 20px; line-height: 1.35; }
+  main .quiz-options { flex: none; min-height: 0; gap: 12px; padding: 0; overflow: visible; }
+  main .quiz-option { min-height: 56px; gap: 12px; padding: 10px 16px; border-radius: 28px; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+  main .quiz-option svg { width: 28px; height: 28px; }
+  main .quiz-cloze { height: 56px; padding: 0 16px; font-size: 18px; }
+
+  /* tombol panah menempel di bawah layar, tidak menimpa pilihan jawaban */
+  main .quiz-nav { position: fixed; top: auto; bottom: 20px; z-index: 20; width: 72px; height: 52px; }
+  main .quiz-nav svg { width: 26px; height: 26px; }
+  main .quiz-nav-prev { left: 20px; right: auto; }
+  main .quiz-nav-next { right: 20px; left: auto; }
+
+  main .quiz-btn { width: 100%; max-width: 320px; height: 52px; margin-top: 12px; border-width: 3px; font-size: 18px; }
+  main .quiz-score { margin-top: 4px; font-size: 48px; }
+
+  /* pembahasan */
+  main .quiz-review-head { flex-direction: column; align-items: stretch; gap: 12px; text-align: center; }
+  main .quiz-review-head h1 { font-size: 24px; }
+  main .quiz-review-head p { font-size: 15px; }
+  main .quiz-review-actions { width: 100%; gap: 8px; }
+  main .quiz-review-btn { flex: 1; height: 44px; padding: 0 12px; border-width: 2px; font-size: 16px; white-space: nowrap; }
+  main .quiz-review-list { gap: 12px; padding: 12px; overflow: visible; }
+  main .quiz-review-list > p { margin: 8px 0; font-size: 18px; }
+  main .quiz-review-list article { padding: 14px; border-width: 2px; border-radius: 18px; }
+  main .quiz-review-list article p { margin-top: 6px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+  main .quiz-review-list article p:first-child { margin-top: 0; font-size: 17px; line-height: 1.35; }
+}

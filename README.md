@@ -2,6 +2,10 @@
 
 Turn the pages you read into a personal quiz library with spaced-repetition review.
 
+- Nailah Salmah         241401002
+- Ferdinand             241401           
+- Meisrik Wahyuni       251401014
+
 ## Monorepo structure
 
 ```

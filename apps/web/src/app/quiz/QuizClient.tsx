@@ -57,10 +57,10 @@ async function loadQuestions(): Promise<{ questions: Question[]; nextDue: string
 }
 
 const buttonClass =
-  "h-[8.2cqh] w-[42cqh] rounded-full border-[0.65cqh] border-[#C4793C] bg-[#FFC773] text-[length:3.7cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105";
+  "quiz-btn h-[8.2cqh] w-[42cqh] rounded-full border-[0.65cqh] border-[#C4793C] bg-[#FFC773] text-[length:3.7cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105";
 
 const arrowClass =
-  "absolute top-[82cqh] flex h-[8.2cqh] w-[11.7cqh] items-center justify-center rounded-full border-[0.65cqh] border-[#C4793C] bg-[#FFC773] text-[#C4793C] shadow-md transition hover:scale-105 disabled:opacity-40 disabled:hover:scale-100";
+  "quiz-nav absolute top-[82cqh] flex h-[8.2cqh] w-[11.7cqh] items-center justify-center rounded-full border-[0.65cqh] border-[#C4793C] bg-[#FFC773] text-[#C4793C] shadow-md transition hover:scale-105 disabled:opacity-40 disabled:hover:scale-100";
 
 function Star({ className }: { className: string }) {
   return (
@@ -227,7 +227,7 @@ export default function QuizClient() {
         <>
           <Dot className="left-[81.3cqw] top-[93.3cqh] bg-[#FFD6B8]" />
 
-          <div className="absolute left-[8.75cqw] top-[18.2cqh] h-[3.8cqh] w-[82.5cqw] overflow-hidden rounded-full border-[0.3cqh] border-[#E98F47] bg-white shadow-md">
+          <div className="quiz-progress absolute left-[8.75cqw] top-[18.2cqh] h-[3.8cqh] w-[82.5cqw] overflow-hidden rounded-full border-[0.3cqh] border-[#E98F47] bg-white shadow-md">
             <div className="h-full rounded-full bg-[#E98F47] transition-all" style={{ width: `${progress}%` }} />
             <span
               className={`absolute inset-0 flex items-center justify-center text-[length:2.2cqh] font-bold ${
@@ -238,12 +238,12 @@ export default function QuizClient() {
             </span>
           </div>
 
-          <div className="absolute left-[18.2cqw] top-[24cqh] flex h-[68cqh] w-[63.6cqw] flex-col">
-            <h2 className="flex min-h-[20cqh] items-center justify-center text-center text-[length:5cqh] font-extrabold leading-[1.4] text-[#C4793C]">
+          <div className="quiz-question absolute left-[18.2cqw] top-[24cqh] flex h-[68cqh] w-[63.6cqw] flex-col">
+            <h2 className="quiz-prompt flex min-h-[20cqh] items-center justify-center text-center text-[length:5cqh] font-extrabold leading-[1.4] text-[#C4793C]">
               {question.prompt}
             </h2>
 
-            <div className="flex min-h-0 flex-1 flex-col gap-[2.4cqh] overflow-y-auto pb-[1cqh]">
+            <div className="quiz-options flex min-h-0 flex-1 flex-col gap-[2.4cqh] overflow-y-auto pb-[1cqh]">
               {question.type === "cloze" ? (
                 <input
                   key={question.id}
@@ -252,7 +252,7 @@ export default function QuizClient() {
                   onKeyDown={(e) => e.key === "Enter" && answers[current]?.trim() && goNext()}
                   placeholder={tx("Ketik jawabanmu", "Type your answer")}
                   aria-label="Jawaban"
-                  className="h-[9cqh] shrink-0 rounded-full bg-[#FFE3BA] px-[3cqh] text-center text-[length:3cqh] font-bold text-[#C4793C] placeholder-[#C9A58A] shadow-md outline-none focus:ring-4 focus:ring-[#C4793C]/40"
+                  className="quiz-cloze h-[9cqh] shrink-0 rounded-full bg-[#FFE3BA] px-[3cqh] text-center text-[length:3cqh] font-bold text-[#C4793C] placeholder-[#C9A58A] shadow-md outline-none focus:ring-4 focus:ring-[#C4793C]/40"
                 />
               ) : (
                 question.options?.map((option) => (
@@ -260,7 +260,7 @@ export default function QuizClient() {
                     key={option}
                     onClick={() => choose(option)}
                     aria-pressed={answers[current] === option}
-                    className={`flex min-h-[8cqh] shrink-0 items-center gap-[1.5cqh] rounded-[4cqh] px-[2.2cqh] py-[1cqh] text-left text-[length:3cqh] font-bold shadow-md transition ${
+                    className={`quiz-option flex min-h-[8cqh] shrink-0 items-center gap-[1.5cqh] rounded-[4cqh] px-[2.2cqh] py-[1cqh] text-left text-[length:3cqh] font-bold shadow-md transition ${
                       answers[current] === option
                         ? "bg-[#C4793C] text-white"
                         : "bg-[#FFE3BA] text-[#C4793C] hover:bg-[#FFD79E]"
@@ -278,7 +278,7 @@ export default function QuizClient() {
             onClick={() => setCurrent(current - 1)}
             disabled={current === 0}
             aria-label="Sebelumnya"
-            className={`left-[6.9cqw] ${arrowClass}`}
+            className={`quiz-nav-prev left-[6.9cqw] ${arrowClass}`}
           >
             <Arrow />
           </button>
@@ -286,7 +286,7 @@ export default function QuizClient() {
             onClick={goNext}
             disabled={!answers[current]?.trim()}
             aria-label="Selanjutnya"
-            className={`right-[6.9cqw] ${arrowClass}`}
+            className={`quiz-nav-next right-[6.9cqw] ${arrowClass}`}
           >
             <Arrow flip />
           </button>
@@ -301,7 +301,7 @@ export default function QuizClient() {
             <h1 className="text-[length:8cqh] font-extrabold uppercase leading-[1.2] text-[#C4793C]">
               {tx("Skor Kamu", "Your Score")}
             </h1>
-            <p className="mt-[2cqh] text-[length:8cqh] font-extrabold leading-[1.2] text-[#FF9642]">
+            <p className="quiz-score mt-[2cqh] text-[length:8cqh] font-extrabold leading-[1.2] text-[#FF9642]">
               {score}/100
             </p>
             <button onClick={start} className={`mt-[3cqh] ${buttonClass}`}>
@@ -327,30 +327,30 @@ export default function QuizClient() {
 
       {screen === "review" && (
         <>
-          <div className="absolute left-[8cqw] top-[17cqh] flex w-[84cqw] items-center justify-between gap-[2cqw]">
+          <div className="quiz-review-head absolute left-[8cqw] top-[17cqh] flex w-[84cqw] items-center justify-between gap-[2cqw]">
             <div>
               <h1 className="text-[length:5.4cqh] font-extrabold leading-[1.2] text-[#C4793C]">{tx("Pembahasan", "Explanations")}</h1>
               <p className="text-[length:2.4cqh] font-bold text-[#C4793C]">
                 {wrongCount === 0 ? tx("Semua jawabanmu benar!", "All your answers are correct!") : tx(`${wrongCount} salah dari ${total} soal`, `${wrongCount} wrong out of ${total} questions`)}
               </p>
             </div>
-            <div className="flex items-center gap-[1.5cqh]">
+            <div className="quiz-review-actions flex items-center gap-[1.5cqh]">
               <button
                 onClick={() => setOnlyWrong(!onlyWrong)}
-                className="h-[6cqh] rounded-full border-[0.45cqh] border-[#C4793C] bg-[#FFE3BA] px-[2.5cqh] text-[length:2.4cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105"
+                className="quiz-review-btn h-[6cqh] rounded-full border-[0.45cqh] border-[#C4793C] bg-[#FFE3BA] px-[2.5cqh] text-[length:2.4cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105"
               >
                 {onlyWrong ? tx("Tampilkan semua", "Show all") : tx("Hanya yang salah", "Wrong only")}
               </button>
               <button
                 onClick={() => setScreen("result")}
-                className="h-[6cqh] rounded-full border-[0.45cqh] border-[#C4793C] bg-[#FFC773] px-[2.5cqh] text-[length:2.4cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105"
+                className="quiz-review-btn h-[6cqh] rounded-full border-[0.45cqh] border-[#C4793C] bg-[#FFC773] px-[2.5cqh] text-[length:2.4cqh] font-bold text-[#C4793C] shadow-md transition hover:scale-105"
               >
                 {tx("Kembali", "Back")}
               </button>
             </div>
           </div>
 
-          <div className="absolute left-[8cqw] top-[29cqh] flex h-[63cqh] w-[84cqw] flex-col gap-[2cqh] overflow-y-auto pr-[1cqw]">
+          <div className="quiz-review-list absolute left-[8cqw] top-[29cqh] flex h-[63cqh] w-[84cqw] flex-col gap-[2cqh] overflow-y-auto pr-[1cqw]">
             {questions.map((q, i) => ({ q, i, ok: isCorrect(q, answers[i]) })).filter(({ ok }) => !onlyWrong || !ok).length === 0 ? (
               <p className="mt-[4cqh] text-center text-[length:3cqh] font-bold text-[#C4793C]">
                 {tx("Tidak ada jawaban yang salah. Kerja bagus!", "No wrong answers. Great job!")}
