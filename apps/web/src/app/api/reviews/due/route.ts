@@ -13,7 +13,9 @@ export async function GET(req: Request) {
 
   const admin = createAdminClient();
 
-  const [{ data: profile }, { data: due }, { data: fresh }] = await Promise.all([
+  const now = new Date().toISOString();
+
+  const [{ data: profile }, { data: due }, { data: fresh }, { data: upcoming }] = await Promise.all([
     admin
       .from('profiles')
       .select('daily_new_limit')
@@ -26,7 +28,7 @@ export async function GET(req: Request) {
       )
       .eq('user_id', user.id)
       .neq('state', 0)
-      .lte('due', new Date().toISOString())
+      .lte('due', now)
       .order('due', { ascending: true })
       .limit(limit),
     admin
@@ -38,6 +40,14 @@ export async function GET(req: Request) {
       .eq('state', 0)
       .order('due', { ascending: true })
       .limit(limit), // trimmed to newLimit below after profile resolves
+    // Earliest future-scheduled card — used by the client to show "next review on X"
+    admin
+      .from('review_states')
+      .select('due')
+      .eq('user_id', user.id)
+      .gt('due', now)
+      .order('due', { ascending: true })
+      .limit(1),
   ]);
 
   const newLimit = Math.min(limit, profile?.daily_new_limit ?? 20);
@@ -83,5 +93,6 @@ type ReviewRow = {
 
   return NextResponse.json({
     items: [...(due ?? []), ...(fresh ?? []).slice(0, newLimit)].map((row) => shape(row)),
+    nextScheduled: upcoming?.[0]?.due ?? null,
   });
 }

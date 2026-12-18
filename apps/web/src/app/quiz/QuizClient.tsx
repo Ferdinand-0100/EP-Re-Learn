@@ -40,28 +40,19 @@ type DueItem = {
 async function loadQuestions(): Promise<{ questions: Question[]; nextDue: string | null }> {
   const res = await fetch(`/api/reviews/due?limit=${QUIZ_SIZE}`, { cache: "no-store" });
   if (!res.ok) throw new Error();
-  const data: { items: DueItem[] } = await res.json();
+  const data: { items: DueItem[]; nextScheduled: string | null } = await res.json();
 
   const questions = data.items
     .map((item) => item.question)
     .filter((q): q is Question => q !== null && q.type !== "short_answer")
     .slice(0, QUIZ_SIZE);
 
-  // Find the earliest future due date among items that weren't included
-  // (i.e. all items when questions is empty, to tell the user when to come back)
-  const nextDue = questions.length === 0
-    ? data.items.reduce<string | null>((min, item) => {
-        if (!item.due) return min;
-        return min === null || item.due < min ? item.due : min;
-      }, null)
-    : null;
-
   return {
     questions: questions.map((q) => ({
       ...q,
       options: q.options ? shuffle(q.options) : null,
     })),
-    nextDue,
+    nextDue: questions.length === 0 ? (data.nextScheduled ?? null) : null,
   };
 }
 
